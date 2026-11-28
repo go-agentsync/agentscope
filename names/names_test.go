@@ -127,6 +127,36 @@ func TestNewestEntryOfASessionWins(t *testing.T) {
 	}
 }
 
+// A file that exists but cannot be opened is counted, not skipped silently.
+func TestAnUnopenableFileIsCounted(t *testing.T) {
+	dir := fixture(t, map[string]string{"1.json": entry("1", w1, "x", "/s/1.sock")})
+	p := filepath.Join(dir, "sessions", "1.json")
+	if err := os.Chmod(p, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(p, 0o644) })
+	if f, err := os.Open(p); err == nil {
+		f.Close()
+		t.Skip("this user can open a mode 0 file")
+	}
+	peers, skipped, err := ReadPeers(dir)
+	if err != nil || skipped != 1 || len(peers) != 0 {
+		t.Fatal(err, skipped, len(peers))
+	}
+}
+
+// An older entry of a session never displaces the newer one, whatever the order.
+func TestAnOlderEntryDoesNotDisplaceTheNewer(t *testing.T) {
+	live(t, "/s/1.sock", "/s/2.sock")
+	ix := NewIndex([]Peer{
+		{SessionID: w1, Name: "new", Socket: "/s/2.sock", UpdatedAt: 9},
+		{SessionID: w1, Name: "old", Socket: "/s/1.sock", UpdatedAt: 1},
+	})
+	if r := ix.Reach(w1); r.Name != "new" {
+		t.Fatalf("%+v", r)
+	}
+}
+
 func TestUnreadableRegistryIsAnError(t *testing.T) {
 	_, err := Lookup(t.TempDir(), w1) // no sessions dir
 	if err == nil || !IsMissing(err) {

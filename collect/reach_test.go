@@ -1,6 +1,7 @@
 package collect
 
 import (
+	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
@@ -37,6 +38,26 @@ func TestSnapshotCarriesTheReachableName(t *testing.T) {
 	}
 	if got[sidC] != "(unresolved)" {
 		t.Errorf("C: a dead socket must be unresolved, got %q", got[sidC])
+	}
+}
+
+// A registry that is not a directory is not "no sessions": it is said.
+func TestARegistryThatCannotBeListedIsAnAnomaly(t *testing.T) {
+	f := newFixture(t)
+	dir := filepath.Join(f.claude, "sessions")
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(f.t, dir, "not a directory")
+	snap := New(f.options()).Snapshot()
+	found := false
+	for _, a := range snap.Anomalies {
+		if a.Kind == "unreadable file" && filepath.Base(a.Subject) == "sessions" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("anomalies %+v", snap.Anomalies)
 	}
 }
 

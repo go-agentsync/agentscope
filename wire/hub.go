@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/go-agentsync/agentscope/model"
+	"github.com/go-agentsync/agentscope/who"
 )
 
 // Source produces snapshots; *collect.Collector is one.
@@ -33,6 +34,7 @@ type Hub struct {
 	rename  Renamer
 	colorer Colorer
 	prefser Prefser
+	who     WhoFunc
 }
 
 // NewHub returns a Hub that collects every `every` and republishes an
@@ -163,6 +165,31 @@ func (h *Hub) SetColor(_ context.Context, key, color string) error {
 	}
 	h.Collect()
 	return nil
+}
+
+// WhoFunc answers a who query against a snapshot.
+type WhoFunc func(snap model.Snapshot, query string) (who.Result, error)
+
+// SetWho makes the hub serve Who through f, over its latest snapshot.
+func (h *Hub) SetWho(f WhoFunc) {
+	h.mu.Lock()
+	h.who = f
+	h.mu.Unlock()
+}
+
+// Who implements Whoer over the hub's latest snapshot: the session names and
+// states are the ones the browsers see, the leases are read fresh by f.
+func (h *Hub) Who(_ context.Context, query string) (who.Result, error) {
+	h.mu.Lock()
+	f, snap, have := h.who, h.latest, h.have
+	h.mu.Unlock()
+	if f == nil {
+		return who.Result{}, errors.New("wire: this server does not answer who")
+	}
+	if !have {
+		snap = h.src.Snapshot()
+	}
+	return f(snap, query)
 }
 
 // Prefser is what keeps the viewer's theme and language; *usage.Engine is one.

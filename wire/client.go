@@ -6,9 +6,12 @@ import (
 	"io"
 
 	"github.com/go-agentsync/agentscope/model"
+	"github.com/go-agentsync/agentscope/who"
 	wstransport "github.com/grpc-transports/websocket"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 )
 
 // Client is the client side of the service over a WebSocket. It compiles and
@@ -49,6 +52,24 @@ func (c *Client) Snapshot(ctx context.Context) (model.Snapshot, error) {
 	var out model.Snapshot
 	err := c.cc.Invoke(ctx, methodSnapshot, &Empty{}, &out)
 	return out, err
+}
+
+// Who asks the server who holds a resource and who is queued for it, or what a
+// session holds. A refusal comes back as who.ErrNotFound, who.ErrBadQuery or
+// who.ErrUnreadable (anything else the server or the transport said).
+func (c *Client) Who(ctx context.Context, query string) (who.Result, error) {
+	var out who.Result
+	err := c.cc.Invoke(ctx, methodWho, &WhoRequest{Query: query}, &out)
+	if err == nil {
+		return out, nil
+	}
+	switch status.Code(err) {
+	case codes.NotFound:
+		return who.Result{}, errors.Join(who.ErrNotFound, err)
+	case codes.InvalidArgument:
+		return who.Result{}, errors.Join(who.ErrBadQuery, err)
+	}
+	return who.Result{}, errors.Join(who.ErrUnreadable, err)
 }
 
 // SetColor asks the server to give an account a colour, "#rrggbb" ("" restores

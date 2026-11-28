@@ -21,9 +21,12 @@ import (
 	"io"
 
 	"github.com/go-agentsync/agentscope/model"
+	"github.com/go-agentsync/agentscope/who"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/encoding"
 	"google.golang.org/grpc/mem"
+	"google.golang.org/grpc/status"
 )
 
 // Service and method names.
@@ -34,7 +37,31 @@ const (
 	methodRename   = "/" + ServiceName + "/Rename"
 	methodSetColor = "/" + ServiceName + "/SetColor"
 	methodSetPrefs = "/" + ServiceName + "/SetPrefs"
+	methodWho      = "/" + ServiceName + "/Who"
 )
+
+// WhoRequest asks who holds a resource (owner/repo) and who is queued for it,
+// or what a session (an id prefix) holds and awaits.
+type WhoRequest struct {
+	Query string `json:"query"`
+}
+
+// Whoer is the optional part of a Scope that answers Who; the Hub is one. It
+// returns who.ErrNotFound, who.ErrUnreadable or who.ErrBadQuery, which travel
+// as the gRPC codes NotFound, Unavailable and InvalidArgument.
+type Whoer interface {
+	Who(ctx context.Context, query string) (who.Result, error)
+}
+
+func whoStatus(err error) error {
+	switch {
+	case errors.Is(err, who.ErrNotFound):
+		return status.Error(codes.NotFound, err.Error())
+	case errors.Is(err, who.ErrBadQuery):
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	return status.Error(codes.Unavailable, err.Error())
+}
 
 // SetPrefsRequest asks the server to keep the viewer's theme ("light", "dark",
 // "system" or "") and language (a tag or "" for automatic): a write to
@@ -110,6 +137,29 @@ func Register(gs grpc.ServiceRegistrar, s Scope) {
 		ServiceName: ServiceName,
 		HandlerType: (*Scope)(nil),
 		Methods: []grpc.MethodDesc{{
+			MethodName: "Who",
+			Handler: func(srv any, ctx context.Context, dec func(any) error, ic grpc.UnaryServerInterceptor) (any, error) {
+				var in WhoRequest
+				if err := dec(&in); err != nil {
+					return nil, err
+				}
+				call := func(ctx context.Context, req any) (any, error) {
+					w, ok := srv.(Whoer)
+					if !ok {
+						return nil, status.Error(codes.Unimplemented, "wire: this server does not answer who")
+					}
+					res, err := w.Who(ctx, req.(*WhoRequest).Query)
+					if err != nil {
+						return nil, whoStatus(err)
+					}
+					return &res, nil
+				}
+				if ic == nil {
+					return call(ctx, &in)
+				}
+				return ic(ctx, &in, &grpc.UnaryServerInfo{Server: srv, FullMethod: methodWho}, call)
+			},
+		}, {
 			MethodName: "Rename",
 			Handler: func(srv any, ctx context.Context, dec func(any) error, ic grpc.UnaryServerInterceptor) (any, error) {
 				var in RenameRequest

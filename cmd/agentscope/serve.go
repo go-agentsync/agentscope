@@ -10,10 +10,12 @@ import (
 
 	"github.com/go-agentsync/agentscope/collect"
 	"github.com/go-agentsync/agentscope/guard"
+	"github.com/go-agentsync/agentscope/model"
 	"github.com/go-agentsync/agentscope/quota"
 	"github.com/go-agentsync/agentscope/serve"
 	"github.com/go-agentsync/agentscope/usage"
 	"github.com/go-agentsync/agentscope/webui"
+	"github.com/go-agentsync/agentscope/who"
 	"github.com/go-agentsync/agentscope/wire"
 	"github.com/spf13/cobra"
 )
@@ -87,6 +89,9 @@ no Go toolchain.`,
 			hub.SetRenamer(eng)
 			hub.SetColorer(eng)
 			hub.SetPrefser(eng)
+			hub.SetWho(func(snap model.Snapshot, q string) (who.Result, error) {
+				return who.Ask(snap, o.ClaudeDir, q, time.Now())
+			})
 			srv, err := serve.New(serve.Config{Addr: addr, Web: ui, Scope: hub})
 			if err != nil {
 				return err

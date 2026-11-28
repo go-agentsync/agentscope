@@ -10,6 +10,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"runtime/debug"
@@ -25,8 +26,26 @@ var osExit = os.Exit
 func main() {
 	if err := RootCmd().Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		osExit(1)
+		osExit(exitCode(err))
 	}
+}
+
+// exitError is an error that carries its own exit status.
+type exitError struct {
+	code int
+	err  error
+}
+
+func (e *exitError) Error() string { return e.err.Error() }
+func (e *exitError) Unwrap() error { return e.err }
+
+// exitCode is the status of err: its own when it carries one, else 1.
+func exitCode(err error) int {
+	var ee *exitError
+	if errors.As(err, &ee) {
+		return ee.code
+	}
+	return 1
 }
 
 // readBuildInfo is replaced by a test: a test binary has no module version.
@@ -81,7 +100,7 @@ func RootCmd() *cobra.Command {
 		Args:         cobra.NoArgs,
 		RunE:         func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
-	root.AddCommand(snapshotCmd(), serveCmd(), stampCmd(), captureCmd(), &cobra.Command{
+	root.AddCommand(snapshotCmd(), whoCmd(), serveCmd(), stampCmd(), captureCmd(), &cobra.Command{
 		Use:   "version",
 		Short: "Print the version",
 		Args:  cobra.NoArgs,

@@ -448,6 +448,26 @@ never guessed from its title. A registry that cannot be read is an anomaly, not
 silence. Other tools use the same resolver as a library:
 `names.Lookup(claudeDir, sessionID)`.
 
+### `agentscope who`: who holds it, who waits, how to reach them
+
+```
+agentscope who go-fleettools/fleettools    # an owner/repo
+agentscope who d7c789b4                    # the start of a session id (4+ hex)
+agentscope who go-fleettools/fleettools --json
+agentscope who go-fleettools/fleettools --server ws://127.0.0.1:8765/grpc
+```
+
+For a repository it prints the holder (until when, whether the lease is
+`TAKEABLE`) and then the FIFO queue in order (`#1`, `#2`...); for a session id,
+what that session holds and awaits. Every line carries the lease note, the state
+(`active`, `idle`, `no-transcript`, `unknown`), the sub-agent count and
+`to=<name>`, the exact `SendMessage` target (`(unresolved)` when none is
+established). Exit status: **0** answered, **3** nothing found (the stores were
+read and hold nothing), **2** unreadable (never printed as "nobody"), **1** a bad
+query or flag. The same function is the gRPC method `agentscope.v1.Scope/Who`
+(`wire.Client.Who`; not-found, bad-query and unreadable come back as the
+`who.Err*` values), served by `agentscope serve`.
+
 `snapshot` and `serve` take `--claude-dir`, `--localhost-root`, `--github-root`,
 `--active` (a session is **active** when its transcript was written within this;
 default 10m), `--horizon` (default 12h), `--tell-window` (24h) and `--max-agents`.

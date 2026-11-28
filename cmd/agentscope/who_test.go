@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/go-agentsync/agentscope/who"
 )
 
 func whoArgs(claude string, rest ...string) []string {
@@ -73,6 +75,10 @@ func TestWhoExitCodes(t *testing.T) {
 	_, _, err = run(t, whoArgs(claude, "o/r", "--server", "ws://127.0.0.1:1/grpc")...)
 	if exitCode(err) != 2 {
 		t.Errorf("server down: code %d, %v", exitCode(err), err)
+	}
+	_, _, err = run(t, whoArgs(claude, "o/r", "--server", "ws://%zz")...)
+	if exitCode(err) != 2 || !errors.Is(err, who.ErrUnreadable) {
+		t.Errorf("an unparseable server URL: code %d, %v", exitCode(err), err)
 	}
 	_, _, err = run(t, whoArgs(claude, "o/r", "--server", "http://x")...)
 	if exitCode(err) != 2 {

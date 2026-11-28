@@ -171,6 +171,40 @@ func TestWhoUnreadableIsNeverNobody(t *testing.T) {
 	}
 }
 
+// A queue that cannot be read, and a torn lease met by a session query, are no
+// answer, never "nobody".
+func TestWhoUnreadableQueueAndSessionQuery(t *testing.T) {
+	e := newEnv(t)
+	locks := filepath.Join(e.dir, "agentsync", "locks")
+	if err := os.Mkdir(filepath.Join(locks, "x_y.queue"), 0o755); err != nil { // a directory where the queue file belongs
+		t.Fatal(err)
+	}
+	if _, err := Ask(e.snap, e.dir, "x/y", e.now); !errors.Is(err, ErrUnreadable) || errors.Is(err, ErrNotFound) {
+		t.Fatalf("an unreadable queue: %v", err)
+	}
+	bad := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(bad, "agentsync"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bad, "agentsync", "locks"), []byte("x"), 0o644); err != nil { // a file where the directory belongs
+		t.Fatal(err)
+	}
+	if _, err := Ask(e.snap, bad, "d7c7", e.now); !errors.Is(err, ErrUnreadable) || errors.Is(err, ErrNotFound) {
+		t.Fatalf("an unreadable store in a session query: %v", err)
+	}
+}
+
+func TestWhoQueryIsBounded(t *testing.T) {
+	e := newEnv(t)
+	if _, err := Ask(e.snap, e.dir, "o/"+strings.Repeat("a", maxQuery), e.now); !errors.Is(err, ErrBadQuery) {
+		t.Fatalf("an over-long query: %v", err)
+	}
+	// Exactly at the bound it is still asked (and finds nothing).
+	if _, err := Ask(e.snap, e.dir, "o/"+strings.Repeat("a", maxQuery-2), e.now); errors.Is(err, ErrBadQuery) {
+		t.Fatalf("a query at the bound was refused: %v", err)
+	}
+}
+
 func TestWhoBadQuery(t *testing.T) {
 	e := newEnv(t)
 	for _, q := range []string{"", "xyz", "abc", "not a query"} {

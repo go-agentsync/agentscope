@@ -74,6 +74,10 @@ func TestWhoExitCodes(t *testing.T) {
 	if exitCode(err) != 2 {
 		t.Errorf("server down: code %d, %v", exitCode(err), err)
 	}
+	_, _, err = run(t, whoArgs(claude, "o/r", "--server", "http://x")...)
+	if exitCode(err) != 2 {
+		t.Errorf("a server URL that cannot be dialled: code %d, %v", exitCode(err), err)
+	}
 	_, _, err = run(t, whoArgs(claude, "o/r", "--server", "")...)
 	if err != nil {
 		t.Errorf("%v", err)

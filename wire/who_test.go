@@ -8,7 +8,57 @@ import (
 
 	"github.com/go-agentsync/agentscope/model"
 	"github.com/go-agentsync/agentscope/who"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
+
+type whoHandler func(srv any, ctx context.Context, dec func(any) error, ic grpc.UnaryServerInterceptor) (any, error)
+
+// The guards of the Who path fail on an assertion, not on a nil call: a panic is
+// recovered and reported, so deleting a guard names it.
+func TestWhoGuardsFailOnAssertionsNotPanics(t *testing.T) {
+	guard := func(what string, f func()) {
+		t.Helper()
+		defer func() {
+			if p := recover(); p != nil {
+				t.Errorf("%s: panicked: %v", what, p)
+			}
+		}()
+		f()
+	}
+	good := func(any) error { return nil }
+	handler := func(sc Scope) whoHandler {
+		r := &registrar{}
+		Register(r, sc)
+		for _, m := range r.desc.Methods {
+			if m.MethodName == "Who" {
+				return whoHandler(m.Handler)
+			}
+		}
+		t.Fatal("no Who method")
+		return nil
+	}
+	guard("not a Whoer", func() {
+		sc := scopeOnly{fixed{}}
+		_, err := handler(sc)(sc, context.Background(), good, nil)
+		if status.Code(err) != codes.Unimplemented {
+			t.Errorf("a scope that cannot answer Who: %v", err)
+		}
+	})
+	guard("no interceptor", func() {
+		out, err := handler(fixed{})(fixed{}, context.Background(), good, nil)
+		if err != nil || out == nil {
+			t.Errorf("%v %v", out, err)
+		}
+	})
+	guard("hub without a function", func() {
+		h := NewHub(&src{}, time.Hour, time.Hour)
+		if _, err := h.Who(context.Background(), "o/r"); err == nil {
+			t.Error("a hub with no function answered")
+		}
+	})
+}
 
 // fixed answers Who, so the handlers' generic tests can call every method.
 func (fixed) Who(context.Context, string) (who.Result, error) { return who.Result{}, nil }

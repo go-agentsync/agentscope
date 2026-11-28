@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/go-agentsync/agentscope/names"
 )
 
 // Version is the snapshot schema version; the browser refuses a newer one.
@@ -75,6 +77,10 @@ type Session struct {
 	// cache read and cache creation): how full its context is now; 0 when no call
 	// was seen.
 	Context int64 `json:"context,omitempty"`
+	// Reach is how another session addresses this one with SendMessage: the
+	// registry name (plus a [ref] when two live sessions share it), or
+	// unresolved. It is never derived from the title, the slug or the cwd.
+	Reach names.Reach `json:"reach"`
 }
 
 // ModelSeen is a model id and when it was last seen answering.

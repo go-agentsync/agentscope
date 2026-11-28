@@ -27,6 +27,7 @@ captures never go inside a repository.
 | `~/.claude/agentsync/locks/*.lease` | resource, owner session, note, acquired/expires |
 | `~/.claude/agentsync/locks/<target>.messages` | `agentsync tell` sender, target, text (truncated), time |
 | `~/.claude/agentsync/sessions/<uuid>.json` | **how many** entries and when the last was added; the entries themselves are memory-index text and are decoded into nothing |
+| `~/.claude/sessions/<pid>.json` | the **reachable name**: `sessionId`, `name`, `messagingSocketPath` (must still be a socket), `status`. Nothing else |
 | `~/.claude/projects/*/<session>.jsonl` | timestamp, cwd, git branch, slug, the session title, PR link, and the *names* of `SendMessage` recipients |
 | `~/.claude/projects/*/<session>/subagents/agent-*.meta.json` | agent type, description, spawn depth |
 | `~/.claude/projects/**/*.jsonl` (the Quota tab) | per assistant message: timestamp, `message.id`, `message.model`, `usage.output_tokens`, `usage.cache_read_input_tokens`, summed per 10 minutes and model family |
@@ -425,6 +426,27 @@ the module cache, that is not owned by you or root, or that is writable by its g
 or by everyone, because whoever can write there decides what the compiler runs.
 Commands are run with an argument list, never through a shell. (Ownership checks
 are unix; elsewhere the path is trusted.)
+
+### Reachable names: who is `SendMessage`'s `to`?
+
+A session's title or slug is **not** the name other sessions address it by. Claude
+Code's peer registry (`~/.claude/sessions/<pid>.json`, verified on this machine)
+holds, per live process, the `sessionId`, the `name` that `SendMessage` and
+`ListAgents` use, and the unix socket messages are written to. Every session in
+`snapshot` (text, `--json`) and in the gRPC/web snapshot carries `reach`:
+
+```json
+"reach": {"resolved": true, "name": "twin", "ref": "bbbbbb", "reachable": "twin [bbbbbb]", "status": "idle"}
+```
+
+`reachable` is the exact string for `SendMessage`'s `to`; when two live sessions
+share a name it ends with a bracketed `[ref]` (the first 6 characters of the session id,
+taken from `SendMessage`'s documented `worker [3fa9c1]` form; the registry itself
+holds no ref, so confirm it against `ListAgents` before relying on it). A session
+with no registry entry, no name, or a socket that is gone is **`(unresolved)`**,
+never guessed from its title. A registry that cannot be read is an anomaly, not
+silence. Other tools use the same resolver as a library:
+`names.Lookup(claudeDir, sessionID)`.
 
 `snapshot` and `serve` take `--claude-dir`, `--localhost-root`, `--github-root`,
 `--active` (a session is **active** when its transcript was written within this;

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,17 @@ const (
 	exitNotFound   = 3
 	exitUnreadable = 2
 )
+
+// askServer puts the question to a running `agentscope serve`. A URL that cannot
+// be dialled is an error like any other the server path gives: unreadable.
+func askServer(ctx context.Context, url, q string) (who.Result, error) {
+	cl, err := wire.Dial(url)
+	if err != nil {
+		return who.Result{}, errors.Join(who.ErrUnreadable, err)
+	}
+	defer cl.Close()
+	return cl.Who(ctx, q)
+}
 
 func whoCmd() *cobra.Command {
 	var (
@@ -47,12 +59,7 @@ for the query); 2 unreadable (never printed as "nobody"); 1 any other error.`,
 			}
 			var res who.Result
 			if server != "" {
-				cl, derr := wire.Dial(server)
-				if derr != nil {
-					return &exitError{exitUnreadable, derr}
-				}
-				defer cl.Close()
-				res, err = cl.Who(cmd.Context(), args[0])
+				res, err = askServer(cmd.Context(), server, args[0])
 			} else {
 				res, err = who.Ask(collect.New(o).Snapshot(), o.ClaudeDir, args[0], time.Now())
 			}

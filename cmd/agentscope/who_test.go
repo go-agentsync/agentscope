@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/go-agentsync/agentscope/who"
+	"github.com/go-agentsync/agentscope/wire"
 )
 
 func whoArgs(claude string, rest ...string) []string {
@@ -76,10 +77,14 @@ func TestWhoExitCodes(t *testing.T) {
 	if exitCode(err) != 2 {
 		t.Errorf("server down: code %d, %v", exitCode(err), err)
 	}
-	_, _, err = run(t, whoArgs(claude, "o/r", "--server", "ws://%zz")...)
+	old := dialScope
+	defer func() { dialScope = old }()
+	dialScope = func(string) (*wire.Client, error) { return nil, errors.New("cannot dial") }
+	_, _, err = run(t, whoArgs(claude, "o/r", "--server", "ws://x/grpc")...)
 	if exitCode(err) != 2 || !errors.Is(err, who.ErrUnreadable) {
-		t.Errorf("an unparseable server URL: code %d, %v", exitCode(err), err)
+		t.Errorf("a server that cannot be dialled: code %d, %v", exitCode(err), err)
 	}
+	dialScope = old
 	_, _, err = run(t, whoArgs(claude, "o/r", "--server", "http://x")...)
 	if exitCode(err) != 2 {
 		t.Errorf("a server URL that cannot be dialled: code %d, %v", exitCode(err), err)

@@ -19,10 +19,14 @@ const (
 	exitUnreadable = 2
 )
 
+// dialScope is replaced by a test: the real Dial is lazy and refuses almost
+// nothing, so its error cannot be provoked on demand.
+var dialScope = wire.Dial
+
 // askServer puts the question to a running `agentscope serve`. A URL that cannot
 // be dialled is an error like any other the server path gives: unreadable.
 func askServer(ctx context.Context, url, q string) (who.Result, error) {
-	cl, err := wire.Dial(url)
+	cl, err := dialScope(url)
 	if err != nil {
 		return who.Result{}, errors.Join(who.ErrUnreadable, err)
 	}

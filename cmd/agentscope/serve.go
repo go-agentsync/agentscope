@@ -87,6 +87,7 @@ no Go toolchain.`,
 			hub.SetRenamer(eng)
 			hub.SetColorer(eng)
 			hub.SetPrefser(eng)
+			hub.SetWho(whoFor(o.ClaudeDir))
 			srv, err := serve.New(serve.Config{Addr: addr, Web: ui, Scope: hub})
 			if err != nil {
 				return err

@@ -153,6 +153,9 @@ type ViewModel struct {
 	// Prefs is the viewer's theme and language (see prefs.go): Dark below follows
 	// it, and so does every text the screen shows.
 	Prefs *PrefsState
+	// Caption is the band a capture teaches with (see caption.go); the live screen
+	// leaves it empty and the band takes no room.
+	Caption *CaptionState
 
 	connKey, connDetail string // the connection state SetConn last showed
 	usageSig            string // a hash of the Usage last set, "" for none
@@ -207,6 +210,7 @@ func NewViewModel() *ViewModel {
 	vm.Filters = newFilters(vm.refreshRows)
 	vm.Rename = newRenameState(vm)
 	vm.Color = newColorState(vm)
+	vm.Caption = newCaptionState()
 	vm.Prefs = newPrefsState(vm)
 	// A width the owner (or a store) sets is held to the bounds at once. A surface
 	// that gets narrower does NOT rewrite it: the panel is only shown within the
@@ -332,6 +336,7 @@ func (vm *ViewModel) SetConn(key, detail string) {
 // snapshot) the rows, the chips, the details and the status line.
 func (vm *ViewModel) relocalize() {
 	vm.SetConn(vm.connKey, vm.connDetail)
+	vm.Caption.relocalize()
 	setList(vm.Prefs.ThemeOpts, ThemeNames())
 	setList(vm.Prefs.LangOpts, LangNames())
 	setList(vm.Filters.StateOpts, StateNames())

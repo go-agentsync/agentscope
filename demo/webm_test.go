@@ -144,7 +144,7 @@ func decodeBack(t *testing.T, o Options) {
 		if !bytes.Contains(w.Bytes, []byte(muxerApp)) {
 			t.Errorf("%s: the muxer's own name is not where the scan expects it", n)
 		}
-		if h := leaks(string(bytes.ReplaceAll(w.Bytes, []byte(muxerApp), nil)), deny); len(h) > 0 {
+		if h := leaksDeny(string(bytes.ReplaceAll(w.Bytes, []byte(muxerApp), nil)), deny); len(h) > 0 {
 			t.Errorf("%s: the WebM bytes leak %v", n, h)
 		}
 		pics := decodeSlots(t, w)

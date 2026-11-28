@@ -132,13 +132,7 @@ func buildDeny(cfgDirs []string, claudeJSON, gitEmail, host, cloneDir string) []
 
 // leaks returns what in text matches the deny-list or a fixed pattern.
 func leaks(text string, deny []string) []string {
-	var hits []string
-	low := strings.ToLower(text)
-	for _, d := range deny {
-		if strings.Contains(low, strings.ToLower(d)) {
-			hits = append(hits, "deny-list: "+d)
-		}
-	}
+	hits := leaksDeny(text, deny)
 	for _, m := range emailRe.FindAllString(text, -1) {
 		dom := strings.ToLower(m[strings.LastIndex(m, "@")+1:])
 		if dom != "example.com" && dom != "example.org" && dom != "example.net" && !strings.HasSuffix(dom, ".example") {
@@ -148,6 +142,22 @@ func leaks(text string, deny []string) []string {
 	for _, m := range ghRe.FindAllString(text, -1) {
 		if !syntheticOrgs[strings.ToLower(strings.TrimPrefix(m, "github.com/"))] {
 			hits = append(hits, "github: "+m)
+		}
+	}
+	return hits
+}
+
+// leaksDeny returns the deny-list entries found in text. It is what a scan of
+// COMPRESSED bytes (a WebM) can say: a pattern such as an e-mail address is
+// matched by chance in enough random bytes (the longer the capture, the likelier),
+// so the fixed patterns are applied to the drawn text and the markup, which
+// are what the pixels are made of, and only the long, specific names to the bytes.
+func leaksDeny(text string, deny []string) []string {
+	var hits []string
+	low := strings.ToLower(text)
+	for _, d := range deny {
+		if strings.Contains(low, strings.ToLower(d)) {
+			hits = append(hits, "deny-list: "+d)
 		}
 	}
 	return hits

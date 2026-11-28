@@ -64,6 +64,11 @@ type Scene struct {
 	detail  *toolkit.WrapList
 	status  *toolkit.Label
 
+	// The caption band under the status line (empty and absent on the live screen).
+	captionTitle *toolkit.Label
+	captionBody  *toolkit.WrapList
+	captionOn    bool
+
 	// The side panel: a top bar with its title and a close button, the filter row,
 	// the sessions table, and the Details gauges and text. split holds the panel
 	// beside a spacer so its left edge can be dragged.
@@ -183,6 +188,8 @@ func NewScene(w, h int) *Scene {
 	s.table.MultiSelect = true
 	s.detail = toolkit.NewWrapList(nil)
 	s.status = toolkit.NewLabel("")
+	s.captionTitle = toolkit.NewLabel("")
+	s.captionBody = toolkit.NewWrapList(nil)
 	s.buildPanelWidgets()
 
 	s.buildQuotaWidgets()
@@ -345,6 +352,16 @@ func (s *Scene) bind() {
 		mvvmtk.BindNotebook(s.tabs, vm.Tab, invalidate),
 		vm.Expanded.SubscribeChanged(invalidate),
 		mvvmtk.BindLabel(s.status, vm.Status, invalidate),
+		mvvmtk.BindLabel(s.captionTitle, vm.Caption.Title, invalidate),
+		bindWrapList(s.captionBody, vm.Caption.Body, invalidate),
+		// The band takes room only while it has a caption: its arrival and its
+		// departure lay the screen out again, a change of words does not.
+		vm.Caption.Title.SubscribeChanged(func() {
+			if (vm.Caption.Title.Get() != "") != s.captionOn {
+				s.layout()
+			}
+			invalidate()
+		}),
 		mvvmtk.BindLabel(s.notes, vm.QuotaNotes, invalidate),
 		mvvmtk.BindTableSelection(s.table, vm.TableSel, invalidate),
 		bindWrapList(s.detail, vm.Detail, invalidate),
@@ -543,6 +560,14 @@ func (s *Scene) layout() {
 	s.root.AddFixed(s.tabs, toolkit.TouchTarget(px(toolkit.NotebookTabStripH)))
 	s.root.AddFlex(s.pages, 1)
 	s.root.AddFixed(s.status, px(toolkit.StatusbarH))
+	s.captionOn = s.vm.Caption.Title.Get() != ""
+	if s.captionOn {
+		// A title line and a body of at most captionLines lines, in one card.
+		band := toolkit.NewVBox()
+		band.AddFixed(s.captionTitle, s.captionBody.LineHeight())
+		band.AddFixed(s.captionBody, captionLines*s.captionBody.LineHeight())
+		s.root.AddFixed(card("", band, cardPad/2), (captionLines+1)*s.captionBody.LineHeight()+2*px(cardPad))
+	}
 
 	s.overlay = toolkit.NewOverlay(s.root)
 	s.host = toolkit.NewPopoverHost(s.overlay)
@@ -555,6 +580,9 @@ func (s *Scene) layout() {
 	s.refreshQuota()
 	s.refreshGuard()
 }
+
+// captionLines is how many lines of body the caption band has room for.
+const captionLines = 3
 
 // themeW and langW are the widths, in logical pixels, of the header's theme and
 // language selectors: each holds its longest choice in either language

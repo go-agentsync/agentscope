@@ -94,7 +94,7 @@ func render(w io.Writer, s model.Snapshot) {
 		if len(held) > 0 {
 			repo = strings.Join(held, ",")
 		}
-		fmt.Fprintf(w, "  %s %s %-34s agents=%-3d %s\n", se.Short, state, model.Truncate(repo, 34), len(se.Agents), model.Truncate(s.Task(se), 70))
+		fmt.Fprintf(w, "  %s %s %-34s agents=%-3d to=%s  %s\n", se.Short, state, model.Truncate(repo, 34), len(se.Agents), se.Reach, model.Truncate(s.Task(se), 70))
 	}
 	fmt.Fprintf(w, "\nLEASES (%d listed)\n", len(s.Leases))
 	for _, l := range s.Leases {

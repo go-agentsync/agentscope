@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/go-agentsync/agentscope/model"
+	"github.com/go-agentsync/agentscope/names"
 	"github.com/go-agentsync/agentsync/lease"
 )
 
@@ -295,8 +296,18 @@ func (c *Collector) Snapshot() model.Snapshot {
 	}
 	sort.Strings(ids)
 	active := now.Add(-c.opt.Active)
+	peers, skipped, perr := names.ReadPeers(c.opt.ClaudeDir)
+	if perr != nil && !names.IsMissing(perr) {
+		st.ReadErrors++
+		addAnom(model.AnomalyUnreadable, filepath.Join(c.opt.ClaudeDir, "sessions"), perr.Error())
+	}
+	if skipped > 0 {
+		st.ReadErrors += skipped
+		addAnom(model.AnomalyUnreadable, filepath.Join(c.opt.ClaudeDir, "sessions"), itoa(skipped)+" registry file(s) unreadable")
+	}
+	reach := names.NewIndex(peers)
 	for _, id := range ids {
-		se := model.Session{ID: id, Short: model.ShortID(id)}
+		se := model.Session{ID: id, Short: model.ShortID(id), Reach: reach.Reach(id)}
 		if r, ok := recs[id]; ok {
 			se.MemAdds = r.n
 			se.LastActivity = r.last

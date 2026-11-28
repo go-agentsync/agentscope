@@ -8,12 +8,21 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-agentsync/agentscope/model"
 	"github.com/go-agentsync/agentscope/who"
 	"github.com/go-agentsync/agentscope/wire"
 )
 
 func whoArgs(claude string, rest ...string) []string {
 	return append([]string{"who", "--claude-dir", claude, "--localhost-root", "", "--github-root", ""}, rest...)
+}
+
+// The hub's Who is the command's Who: an empty snapshot finds nothing.
+func TestTheHubsWhoIsTheCommandsWho(t *testing.T) {
+	_, err := whoFor(t.TempDir())(model.Snapshot{}, "o/r")
+	if !errors.Is(err, who.ErrNotFound) && !errors.Is(err, who.ErrUnreadable) {
+		t.Fatalf("an empty snapshot gave %v", err)
+	}
 }
 
 func TestWhoAnswersAndExitsZero(t *testing.T) {

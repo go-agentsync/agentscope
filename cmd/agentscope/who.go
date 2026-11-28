@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/go-agentsync/agentscope/collect"
+	"github.com/go-agentsync/agentscope/model"
 	"github.com/go-agentsync/agentscope/who"
 	"github.com/go-agentsync/agentscope/wire"
 	"github.com/spf13/cobra"
@@ -32,6 +33,14 @@ func askServer(ctx context.Context, url, q string) (who.Result, error) {
 	}
 	defer cl.Close()
 	return cl.Who(ctx, q)
+}
+
+// whoFor is the function the gRPC method Who calls: the same who.Ask the
+// command runs locally, over the snapshot the hub holds.
+func whoFor(claudeDir string) func(model.Snapshot, string) (who.Result, error) {
+	return func(snap model.Snapshot, q string) (who.Result, error) {
+		return who.Ask(snap, claudeDir, q, time.Now())
+	}
 }
 
 func whoCmd() *cobra.Command {

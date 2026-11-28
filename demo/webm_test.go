@@ -129,8 +129,28 @@ func decodeBack(t *testing.T, o Options) {
 		// Never loosen the bound for it: govpx encodes at only 21 to 31 dB there.
 		t.Skip("linux/386: govpx encodes at 21-31 dB, https://github.com/go-avkit/avkit/issues/137")
 	}
-	deny := realDeny()
+	var names []string
 	for _, n := range Names() {
+		if !strings.HasPrefix(n, "diagnose") {
+			names = append(names, n)
+		}
+	}
+	decodeNames(t, o, names...)
+}
+
+// The three-minute tour is decoded back once, at the small size, and not at
+// every size of every test: the VP8 round trip costs minutes under -race, and
+// diagnose-fr is the same frames with other captions.
+func TestWebMDecodesBackTheDiagnoseTour(t *testing.T) {
+	if runtime.GOARCH == "386" {
+		t.Skip("linux/386: govpx encodes at 21-31 dB, https://github.com/go-avkit/avkit/issues/137")
+	}
+	decodeNames(t, alignedOpts, "diagnose")
+}
+
+func decodeNames(t *testing.T, o Options, names ...string) {
+	deny := realDeny()
+	for _, n := range names {
 		w, err := RenderWebM(n, o, 0)
 		if err != nil {
 			t.Fatalf("%s: %v", n, err)
@@ -144,7 +164,7 @@ func decodeBack(t *testing.T, o Options) {
 		if !bytes.Contains(w.Bytes, []byte(muxerApp)) {
 			t.Errorf("%s: the muxer's own name is not where the scan expects it", n)
 		}
-		if h := leaks(string(bytes.ReplaceAll(w.Bytes, []byte(muxerApp), nil)), deny); len(h) > 0 {
+		if h := leaksDeny(string(bytes.ReplaceAll(w.Bytes, []byte(muxerApp), nil)), deny); len(h) > 0 {
 			t.Errorf("%s: the WebM bytes leak %v", n, h)
 		}
 		pics := decodeSlots(t, w)

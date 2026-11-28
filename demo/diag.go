@@ -1,0 +1,149 @@
+package demo
+
+import (
+	"time"
+
+	"github.com/go-agentsync/agentscope/model"
+)
+
+// GuardMode says what the Guardrails tab has to show.
+type GuardMode int
+
+const (
+	// GuardNone: the first pass has not ended (nil data).
+	GuardNone GuardMode = iota
+	// GuardMeasured: the ledger was read and gates refuse.
+	GuardMeasured
+	// GuardUnread: `recur` could not be read, so nothing is claimed about it.
+	GuardUnread
+)
+
+// DiagOpts picks the diagnostic situation of DiagSnapshot.
+type DiagOpts struct {
+	LabColor, PersonalColor string
+	PersonalAlias           string // "" keeps "Personal"
+	QuotaErr                bool   // the quota API refused: the notes say so
+	Guard                   GuardMode
+}
+
+const (
+	keyStale = "d3m0c003"
+	// The situations below are invented; their numbers are what the captions say.
+	diagLabSession = 91
+	diagLabWeek    = 97
+)
+
+// DiagSnapshot is the picture a diagnosis starts from, at Epoch: Snapshot's
+// five sessions, changed so that every kind of trouble the screen can show is
+// in it. Session 0 is near compaction (95 % of its window) and its reviewer
+// sub-agent is hot; session 1 is hot; session 3 is idle for hours yet still
+// holds a repository; session 5 has no transcript and holds a lease; four
+// leases have expired; three anomalies are listed; the Acme Lab account is at
+// 97 % of its week; one account's reading is stale and one is not counted.
+func DiagSnapshot(o DiagOpts) model.Snapshot {
+	s := Snapshot(o.LabColor, o.PersonalColor)
+	sp := usageSpec{labColor: o.LabColor, personalColor: o.PersonalColor, labAlias: "Acme Lab", personalAlias: "Personal", labSession: diagLabSession, labWeek: diagLabWeek}
+	if o.PersonalAlias != "" {
+		sp.personalAlias = o.PersonalAlias
+	}
+	if o.QuotaErr {
+		sp.quotaErr = "quota API: HTTP 429 (too many requests)"
+	}
+	sp.extraCapacity = []model.CapacityItem{
+		{Key: keyStale, Label: "Claude Code", Alias: "Old laptop", Plan: "pro", SessionOK: true, Session: 10, WeeklyOK: true, Weekly: 55, Stale: true},
+		{Label: "Claude Code", Unknown: true},
+	}
+	s.Usage = usageFrom(sp)
+	s.Usage.Capacity.AccountWeeks, s.Usage.Capacity.Counted = 0.79, 2
+	s.Guardrails = diagGuardrails(o.Guard)
+
+	// Context pressure: calm, fair, warm, hot and critical are all on screen.
+	s.Sessions[0].Context = 190_000
+	s.Sessions[0].Agents[0].Context = 150_000
+	s.Sessions[1].Context = 150_000
+	s.Sessions[2].Context = 91_000
+
+	// Session 3 is idle for hours and still holds its repository.
+	s.Sessions[3].LastActivity = Epoch.Add(-3 * time.Hour)
+	s.Sessions[3].Models[0].Last = s.Sessions[3].LastActivity
+	s.Leases = append(s.Leases, model.Lease{
+		Resource: "example-labs/docs-site", Repo: "example-labs/docs-site", Kind: model.KindRepo, Owner: sessionID(3), PID: 4003,
+		Note: "demo: install guide, held while idle", Acquired: Epoch.Add(-3 * time.Hour), Expires: Epoch.Add(25 * time.Minute),
+	})
+
+	// Session 5 has no transcript: its lease has no owner to ask.
+	orphan := sessionID(5)
+	s.Sessions = append(s.Sessions, model.Session{
+		ID: orphan, Short: model.ShortID(orphan), Title: "Migrate the billing schema", Cwd: "/work/acme-demo/billing", CwdRepo: "acme-demo/billing",
+		Branch: "feat/schema", LastActivity: Epoch.Add(-50 * time.Minute),
+	})
+	s.Leases = append(s.Leases, model.Lease{
+		Resource: "acme-demo/billing", Repo: "acme-demo/billing", Kind: model.KindRepo, Owner: orphan, PID: 4005,
+		Note: "demo: migrate the billing schema", Acquired: Epoch.Add(-50 * time.Minute), Expires: Epoch.Add(10 * time.Minute),
+	})
+
+	// Expired leases: history, listed in the details, drawn on request. Three are
+	// in one organisation, so the graph folds them into one node.
+	for i, r := range []string{"example-labs/notebook-cli", "example-labs/notebook-docs", "example-labs/benchmarks", "acme-demo/old-site"} {
+		s.Leases = append(s.Leases, model.Lease{
+			Resource: r, Repo: r, Kind: model.KindRepo, Owner: sessionID(4), PID: 4004,
+			Note: "demo: triage", Acquired: Epoch.Add(-time.Duration(6+i) * time.Hour), Expires: Epoch.Add(-time.Duration(20+10*i) * time.Minute), Expired: true,
+		})
+	}
+
+	s.Anomalies = []model.Anomaly{
+		{Kind: model.AnomalyOrphanLease, Subject: model.ShortID(orphan), Detail: "acme-demo/billing"},
+		{Kind: model.AnomalyUnknownSender, Subject: "d3m0ffff", Detail: "tell to " + model.ShortID(sessionID(1))},
+		{Kind: model.AnomalyBadLine, Subject: model.ShortID(sessionID(2)), Detail: "line 412"},
+	}
+	s.Stats = model.Stats{TranscriptsSeen: 6, TranscriptsRead: 5, LeasesRead: 9, LeasesTorn: 1, TellsRead: 1, SubAgentsRead: 3, SessionRecords: 5}
+	return s
+}
+
+// week is the Monday 00:00 UTC of Epoch's week.
+var week = time.Date(2030, 1, 14, 0, 0, 0, 0, time.UTC)
+
+// diagGuardrails is the Guardrails tab's data: six lessons, three refusing gates
+// and twelve weeks, from integer arithmetic only.
+func diagGuardrails(m GuardMode) *model.Guardrails {
+	switch m {
+	case GuardNone:
+		return nil
+	case GuardUnread:
+		return &model.Guardrails{At: Epoch.Unix(), RecurMeasured: false, RecurErr: "recur: command not found", RefusalsMeasured: true}
+	}
+	const weeks = 12
+	g := &model.Guardrails{
+		At: Epoch.Unix(), RecurMeasured: true, RefusalsMeasured: true,
+		Lessons: 6, Untriaged: 1, Leaking: 1, SilentGates: 1,
+		Gates: []string{"guard-bash", "prwait", "gitpush"},
+	}
+	g.Refusals = make([][]float64, len(g.Gates))
+	for i := range g.Refusals {
+		g.Refusals[i] = make([]float64, weeks)
+	}
+	for w := 0; w < weeks; w++ {
+		g.Weeks = append(g.Weeks, week.AddDate(0, 0, -7*(weeks-1-w)).Unix())
+		g.RecStated = append(g.RecStated, float64((w*5+3)%4))
+		g.RecInferred = append(g.RecInferred, float64((w*3+1)%3))
+		for i := range g.Gates {
+			g.Refusals[i][w] = float64((w*(i+2) + 3*i) % 7 * (w + 1) / 4)
+		}
+	}
+	g.ThisWeek, g.LastWeek = 14, 9
+	g.Landings = []model.Landing{
+		{At: g.Weeks[3] + 86400, Lesson: "token-in-a-url"},
+		{At: g.Weeks[6] + 3*86400, Lesson: "pushed-to-the-default-branch"},
+		{At: g.Weeks[8] + 2*86400, Lesson: "retry-without-backoff"},
+	}
+	g.Rows = []model.GuardLesson{
+		{Name: "pushed-to-the-default-branch", Decision: "gate", GateText: "pre-push hook refuses the default branch", Total: 5, Dated: 5, Last: "2029-12-02", After: 1, Named: []string{"gitpush"},
+			Lines: []model.RecLine{{Date: "2029-11-20", Text: "pushed to main by hand"}, {Date: "2029-12-02", Text: "pushed again after the hook landed"}}},
+		{Name: "token-in-a-url", Decision: "gate", GateText: "guard-bash refuses a token in a command line", Total: 3, Dated: 3, Last: "2029-10-11", After: 0, Named: []string{"guard-bash"}},
+		{Name: "retry-without-backoff", Decision: "gate", GateText: "a retry helper with jitter", Total: 2, Dated: 2, Last: "2029-09-04", After: 0, Silent: true, Named: []string{"prwait"}},
+		{Name: "wrong-timezone-assumed", Decision: "pending", GateText: "gate to be written", Total: 4, Dated: 3, Inferred: 1, Undated: 1, Last: "2029-12-20"},
+		{Name: "stale-clone-reused", Decision: "no-gate", GateText: "a judgement call, no gate can exist", Total: 2, Dated: 2, Last: "2029-08-15"},
+		{Name: "unchecked-exit-code", Decision: "untriaged", Total: 1, Undated: 1},
+	}
+	return g
+}

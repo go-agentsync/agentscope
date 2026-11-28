@@ -500,8 +500,32 @@ scene as the live window, into one animated SVG: text is drawn as glyph outlines
 (it scales without blur), the steps loop with CSS keyframes, and a `<title>`
 carries each string for screen readers. Scenarios: `overview` (tabs, quota,
 guardrails), `colors` (account colours: the Colour dialog, two picks, the chart
-repainted) and `theme-lang` (Light to Dark, then English to French). `--size
-WxH` sets the window (320 to 4096 a side, default 1280x720).
+repainted), `theme-lang` (Light to Dark, then English to French) and `diagnose`
+(below). `--size WxH` sets the window (320 to 4096 a side, default 1280x720).
+
+#### `--scenario diagnose`: how to diagnose with agentscope (3 minutes)
+
+<img src="https://go-agentsync.github.io/img/agentscope-diagnose.svg" width="640" alt="agentscope diagnose: a three-minute captioned tour of everything the screen says about a sick fleet">
+
+A captioned tour of what the screen tells you when something is wrong, in the
+order to read it: the connection (connecting, cannot dial, connected), the
+graph and the Sessions panel, context pressure (calm to critical) of a session
+and of its sub-agents, an idle session still holding a lease, a session with no
+transcript, expired leases, tells, anomalies, folded repositories, then search
+and filters (and the one button that clears them), the Quota tab (an account
+near its limit, the 5 h and 4 x 7 day spans, output or cache-read tokens, a
+stale or uncounted account, the quota API's own error, Rename and Colour), the
+Guardrails tab (a gate that leaks, decisions and sort, "not measured" is not
+zero), then theme, language, a lost connection and the end of the stream.
+
+The caption band under the status line is an ordinary toolkit widget bound to
+`ViewModel.Caption`, and its words are in the i18n catalogs (English and French),
+so a language switch rewrites it. The live screen never sets it: the band then
+takes no room. `--scenario diagnose` starts in English and ends in French,
+`--scenario diagnose-fr` the other way round. The data is invented (`DiagSnapshot`:
+the demo snapshot plus a near-full account, a leaking gate and so on); the
+holds add up to 3 min 3.75 s (a test keeps them within 170 to 190 s), 37 frames,
+916 KB raw and 144 KB gzipped, and the WebM is 1.2 MB.
 
 **WebM, for the platforms that take video only.** `--format webm` (or an `--out`
 ending in `.webm`; a format that contradicts the extension is refused) rasterises
@@ -528,7 +552,8 @@ go-avkit/avkit#137), and asserts at
 least 40 dB PSNR against the SVG frames; another checks the file against the
 guidelines (DocType `webm`, Codec ID `V_VP8`, Cues before the
 first Cluster, a key frame first, carrying the right size); the leak scan reads
-the WebM's bytes as well.
+the WebM's bytes for the deny-list (the fixed patterns, such as an e-mail address,
+apply to the drawn text and the markup: random compressed bytes match one by chance).
 
 Nothing real is read: accounts, repositories and hosts are made up
 (`acme-demo/*`, "Acme Lab"), the clock is fixed, and the output is byte-for-byte

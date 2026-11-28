@@ -73,19 +73,33 @@ func account(key, alias, plan string, weekEnd int64, sessionPct, weekPct float64
 // Usage is the Quota tab's data: two invented accounts. A non-empty colour is
 // the one the owner gave that account.
 func Usage(labColor, personalColor string) *model.Usage {
+	return usageFrom(usageSpec{labColor: labColor, personalColor: personalColor, labAlias: "Acme Lab", personalAlias: "Personal", labSession: 38, labWeek: 61})
+}
+
+// usageSpec is what a diagnostic situation changes in the Quota data.
+type usageSpec struct {
+	labColor, personalColor string
+	labAlias, personalAlias string
+	labSession, labWeek     float64 // the lab account's official usage, in %
+	extraCapacity           []model.CapacityItem
+	quotaErr                string
+}
+
+func usageFrom(sp usageSpec) *model.Usage {
 	now := Epoch.Unix()
 	wkA, wkB := now+2*86400, now+4*86400+7200
-	a := account(keyLab, "Acme Lab", "team", wkA, 38, 61, true)
-	b := account(keyPersonal, "Personal", "max", wkB, 12, 24, false)
-	a.Color, b.Color = labColor, personalColor
+	a := account(keyLab, sp.labAlias, "team", wkA, sp.labSession, sp.labWeek, true)
+	b := account(keyPersonal, sp.personalAlias, "max", wkB, 12, 24, false)
+	a.Color, b.Color = sp.labColor, sp.personalColor
 	const wk = 7 * 24 * 3600
+	items := []model.CapacityItem{
+		{Key: keyLab, Label: "Claude Code", Alias: sp.labAlias, Plan: "team", Color: sp.labColor, Active: true, SessionOK: true, Session: sp.labSession, WeeklyOK: true, Weekly: sp.labWeek, NextReset: wkA, SessionNext: a.SessionEnd},
+		{Key: keyPersonal, Label: "Claude Code", Alias: sp.personalAlias, Plan: "max", Color: sp.personalColor, SessionOK: true, Session: 12, WeeklyOK: true, Weekly: 24, NextReset: wkB, SessionNext: b.SessionEnd},
+	}
 	return &model.Usage{
-		At: now, Families: model.Families, Active: keyLab,
+		At: now, Families: model.Families, Active: keyLab, QuotaErr: sp.quotaErr,
 		Accounts: []model.AccountUsage{a, b},
-		Capacity: model.Capacity{AccountWeeks: 1.15, Counted: 2, Items: []model.CapacityItem{
-			{Key: keyLab, Label: "Claude Code", Alias: "Acme Lab", Plan: "team", Color: labColor, Active: true, SessionOK: true, Session: 38, WeeklyOK: true, Weekly: 61, NextReset: wkA, SessionNext: a.SessionEnd},
-			{Key: keyPersonal, Label: "Claude Code", Alias: "Personal", Plan: "max", Color: personalColor, SessionOK: true, Session: 12, WeeklyOK: true, Weekly: 24, NextReset: wkB, SessionNext: b.SessionEnd},
-		}},
+		Capacity: model.Capacity{AccountWeeks: 1.15, Counted: 2, Items: append(items, sp.extraCapacity...)},
 		All: model.AllTokens{
 			Layers: append(append([]string(nil), model.Families...), model.UnattributedLayer),
 			Short:  model.TokenSeries{Start: now - 8*3600, Step: 600, Out: series(5, 48, 100), CacheRead: series(5, 48, 5000)},

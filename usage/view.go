@@ -364,6 +364,8 @@ type Engine struct {
 	mu       sync.Mutex
 	view     *model.Usage
 	gview    *model.Guardrails
+	rview    *model.Refusals
+	denyLog  string
 	live     []quota.Reading
 	quotaErr string
 	lastRead time.Time
@@ -484,10 +486,9 @@ func (e *Engine) input(now time.Time) Input {
 // oauthAccount of its .claude.json: "" when that cannot be read. Only the
 // account id is decoded, and only its hash is kept.
 func ActiveKey(path string) string {
-	f, err := os.Open(path)
-	if err != nil {
-		return ""
-	}
+	// A file that does not open is a nil *os.File: its Read and Close return an error,
+	// so the decode below refuses it -- one verdict, not two.
+	f, _ := os.Open(path)
 	defer f.Close()
 	var c struct {
 		OAuth struct {
@@ -536,12 +537,40 @@ func (e *Engine) Step(ctx context.Context, now time.Time) {
 	e.scan.SetStamps(e.stamps.Load())
 	e.scan.Refresh(now)
 	g := guard.Build(e.guardInput(ctx, now))
+	r := guard.BuildRefusals(e.refusalInput(now))
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	in := e.input(now)
 	in.Hist = hist
 	e.view = Build(in, e.scan)
 	e.gview = g
+	e.rview = r
+}
+
+// refusalInput is what the Diagnostics tab's refusals view is built from at now.
+func (e *Engine) refusalInput(now time.Time) guard.RefusalInput {
+	in := guard.RefusalInput{Now: now, Events: e.scan.Events(), Streaks: e.scan.Streaks(), Scanned: e.scan.Scanned(), Unreadable: e.scan.Unreadable()}
+	if e.denyLog != "" {
+		in.LogPath = e.denyLog
+		return in
+	}
+	p, err := guard.DenyLogPath()
+	if err != nil {
+		in.LogErr = "no user config directory"
+	}
+	in.LogPath = p
+	return in
+}
+
+// SetDenyLog names replystamp's denial log, which the refusals view cross-checks
+// (default: its place under the user's config directory).
+func (e *Engine) SetDenyLog(path string) { e.denyLog = path }
+
+// Refusals is the Diagnostics tab's refusals view, nil before the first pass ended.
+func (e *Engine) Refusals() *model.Refusals {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.rview
 }
 
 // guardInput is what the Guardrails view is built from at now: the transcripts'
@@ -600,5 +629,6 @@ func (s Source) Snapshot() model.Snapshot {
 	snap := s.Inner.Snapshot()
 	snap.Usage = s.Eng.View()
 	snap.Guardrails = s.Eng.Guardrails()
+	snap.Refusals = s.Eng.Refusals()
 	return snap
 }

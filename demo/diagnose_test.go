@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-agentsync/agentscope/model"
 	"github.com/go-agentsync/agentscope/ui"
 )
 
@@ -87,5 +88,11 @@ func TestDiagnoseExtendsTheDemoWithoutLeakingTheDefault(t *testing.T) {
 	}
 	if q := DiagSnapshot(DiagOpts{Queues: QueueWaiting}).Queues; q == nil || len(q.Rows) != 2 || q.Unread != 1 {
 		t.Errorf("waiting: %+v", q)
+	}
+	if DiagSnapshot(DiagOpts{Refusals: RefusalNone}).Refusals != nil {
+		t.Error("RefusalNone must carry no refusals")
+	}
+	if r := DiagSnapshot(DiagOpts{Refusals: RefusalBurst}).Refusals; r == nil || len(r.Rows) != 2 || r.Rows[0].Level() != model.LevelRed || r.Rows[1].Level() != model.LevelGreen || r.Check.Disagree() {
+		t.Errorf("burst: %+v", r)
 	}
 }

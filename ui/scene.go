@@ -135,6 +135,9 @@ type Scene struct {
 	bNote          *toolkit.Label
 	qTable         *toolkit.Table // the lease queues
 	qNote          *toolkit.Label
+	rTable         *toolkit.Table // the refusals per session
+	rNote          *toolkit.Label
+	rDetail        *toolkit.WrapList // the selected row's excerpts
 
 	// Rebuilt by layout.
 	overlay *toolkit.Overlay
@@ -981,7 +984,7 @@ func (s *Scene) targets() []toolkit.Widget {
 	case TabGuardrails:
 		return append(t, s.gDecision, s.gTable, s.gDetail)
 	case TabDiagnostics:
-		return append(t, s.bTable, s.sTable, s.qTable)
+		return append(t, s.bTable, s.sTable, s.qTable, s.rTable)
 	}
 	t = append(t, s.accountDD, s.capTable, s.renameBtn, s.colorBtn)
 	for _, r := range s.spanRadios {

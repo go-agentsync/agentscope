@@ -84,9 +84,9 @@ func diagnoseSteps(start int) []Step {
 		at(secs(8), "near", func(e *Env) { e.VM.Account.Set(1) }),
 		at(secs(4), "span5", func(e *Env) { e.VM.Span.Set(ui.SpanShort) }),
 		at(secs(4), "span4", func(e *Env) { e.VM.Span.Set(ui.SpanWeeks) }),
-		at(secs(6), "kind", func(e *Env) { e.VM.Kind.Set(ui.KindCacheRead) }),
-		at(secs(9), "capacity", func(e *Env) { e.VM.Account.Set(0); e.VM.CapSel.Set(2) }),
-		at(secs(7), "notes", func(e *Env) { o.QuotaErr = true; show(e) }),
+		at(secs(5), "kind", func(e *Env) { e.VM.Kind.Set(ui.KindCacheRead) }),
+		at(secs(8), "capacity", func(e *Env) { e.VM.Account.Set(0); e.VM.CapSel.Set(2) }),
+		at(secs(6), "notes", func(e *Env) { o.QuotaErr = true; show(e) }),
 		at(secs(4), "rename", func(e *Env) { e.VM.CapSel.Set(1); e.VM.Rename.Begin.Execute() }),
 		{secs(3), func(e *Env) { e.VM.Rename.Text.Set("Side project") }},
 		{secs(3), func(e *Env) {
@@ -97,7 +97,7 @@ func diagnoseSteps(start int) []Step {
 			}
 			e.VM.Rename.Confirm.Execute()
 		}},
-		at(secs(4), "colour", func(e *Env) { e.VM.CapSel.Set(0); e.VM.Color.Begin.Execute() }),
+		at(secs(3), "colour", func(e *Env) { e.VM.CapSel.Set(0); e.VM.Color.Begin.Execute() }),
 		{secs(3), func(e *Env) { e.VM.Color.Pick.Set(ui.PickRGB(0xD5, 0x5E, 0x00)) }},
 		{secs(3), func(e *Env) {
 			e.VM.Color.Send = func(_, c string) {
@@ -109,7 +109,7 @@ func diagnoseSteps(start int) []Step {
 		}},
 
 		// Guardrails.
-		at(secs(8), "guard", tab(ui.TabGuardrails)),
+		at(secs(7), "guard", tab(ui.TabGuardrails)),
 		at(secs(8), "lesson", func(e *Env) { e.VM.Guard.Sel.Set(0) }),
 		at(secs(7), "dec", func(e *Env) { e.VM.Guard.Decision.Set(2); e.VM.Guard.SetSort(ui.GColAfter, true) }),
 		at(secs(7), "unread", func(e *Env) { e.VM.Guard.Decision.Set(0); o.Guard = GuardUnread; show(e) }),
@@ -119,13 +119,16 @@ func diagnoseSteps(start int) []Step {
 		at(secs(5), "budgetgap", func(e *Env) { o.Budget = BudgetUnread; show(e) }),
 		at(secs(5), "queue", func(e *Env) { o.Queues = QueueWaiting; show(e) }),
 
+		at(secs(5), "refusals", func(e *Env) { o.Refusals = RefusalBurst; show(e) }),
+		{secs(3), func(e *Env) { e.VM.Diag.RefSel.Set(0) }},
+
 		// Preferences, then the end of the stream.
-		at(secs(5), "dark", tab(ui.TabGraph), setPrefs(2, start)),
+		at(secs(4), "dark", tab(ui.TabGraph), setPrefs(2, start)),
 		// The language caption describes the selector without using it: the capture
 		// stays in its own language from the first frame to the last.
-		at(secs(5), "lang"),
+		at(secs(4), "lang"),
 		at(secs(5), "lost", func(e *Env) { e.VM.SetConn("lost", "") }),
-		at(secs(7), "ended", func(e *Env) { e.VM.SetConn("ended", "") }),
+		at(secs(6), "ended", func(e *Env) { e.VM.SetConn("ended", "") }),
 	}
 	return steps
 }

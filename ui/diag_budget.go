@@ -124,6 +124,14 @@ type DiagState struct {
 	Queues    *mvvm.Observable[*model.Queues]
 	QueueRows *mvvm.ObservableList[QueueLine]
 	QueueNote *mvvm.Observable[string]
+
+	// The refusals pane (see diag_refusals.go): RefSel is the selected row and
+	// RefDetail the gates' latest words to that session.
+	Refusals    *mvvm.Observable[*model.Refusals]
+	RefusalRows *mvvm.ObservableList[RefusalLine]
+	RefusalNote *mvvm.Observable[string]
+	RefSel      *mvvm.Observable[int]
+	RefDetail   *mvvm.ObservableList[string]
 }
 
 func newDiagState() *DiagState {
@@ -135,9 +143,18 @@ func newDiagState() *DiagState {
 		Queues:     mvvm.NewObservable[*model.Queues](nil),
 		QueueRows:  mvvm.NewObservableList[QueueLine](),
 		QueueNote:  mvvm.NewObservable(T("q.reading")),
+
+		Refusals:    mvvm.NewObservable[*model.Refusals](nil),
+		RefusalRows: mvvm.NewObservableList[RefusalLine](),
+		RefusalNote: mvvm.NewObservable(T("r.reading")),
+		RefSel:      mvvm.NewObservable(-1),
+		RefDetail:   mvvm.NewObservableList[string](),
 	}
+	setList(d.RefDetail, []string{T("r.sel")})
 	d.Budget.SubscribeChanged(d.onBudget)
 	d.Queues.SubscribeChanged(d.onQueues)
+	d.Refusals.SubscribeChanged(d.onRefusals)
+	d.RefSel.SubscribeChanged(d.onRefSel)
 	return d
 }
 
@@ -159,7 +176,7 @@ func (d *DiagState) onBudget() {
 }
 
 // relocalize says every text of the tab again in the language now in force.
-func (d *DiagState) relocalize() { d.onBudget(); d.onQueues() }
+func (d *DiagState) relocalize() { d.onBudget(); d.onQueues(); d.onRefusals() }
 
 // levelBand maps a cell's level to the pressure band that colours it; grey (not
 // measured) has none and is left uncoloured.

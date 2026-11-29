@@ -13,6 +13,11 @@ func (s *Scene) buildDiagWidgets() {
 	s.bNote = toolkit.NewLabel("")
 	s.qTable = toolkit.NewTable(diagQueueColumns(1), nil)
 	s.qNote = toolkit.NewLabel("")
+	s.rTable = toolkit.NewTable(diagRefusalColumns(1), nil)
+	// A click selects a row only while MultiSelect is on (go-widgets/toolkit#595).
+	s.rTable.MultiSelect = true
+	s.rNote = toolkit.NewLabel("")
+	s.rDetail = toolkit.NewWrapList(nil)
 }
 
 // bindDiag connects the Diagnostics widgets to the ViewModel.
@@ -24,7 +29,22 @@ func (s *Scene) bindDiag(invalidate func()) {
 		mvvmtk.BindLabel(s.bNote, d.BudgetNote, invalidate),
 		mvvmtk.BindTableRows(s.qTable, d.QueueRows, QueueLine.Cells, invalidate),
 		mvvmtk.BindLabel(s.qNote, d.QueueNote, invalidate),
+		mvvmtk.BindTableRows(s.rTable, d.RefusalRows, RefusalLine.Cells, invalidate),
+		mvvmtk.BindTableSelection(s.rTable, d.RefSel, invalidate),
+		bindWrapList(s.rDetail, d.RefDetail, invalidate),
+		mvvmtk.BindLabel(s.rNote, d.RefusalNote, invalidate),
 	)
+	// The Alarm cell takes the row's level: red for a burst or a stuck session.
+	s.rTable.CellFill = func(row, col int) (toolkit.RGBA, bool) {
+		if row < 0 || row >= d.RefusalRows.Len() || col != RColWhy {
+			return toolkit.RGBA{}, false
+		}
+		band, ok := levelBand(d.RefusalRows.At(row).Level)
+		if !ok {
+			return toolkit.RGBA{}, false
+		}
+		return PressureColor(band, s.vm.Dark.Get()), true
+	}
 	// The Holder cell takes the row's level: red for a holder idle while someone
 	// waits, amber for a holder that could not be read.
 	s.qTable.CellFill = func(row, col int) (toolkit.RGBA, bool) {
@@ -60,7 +80,13 @@ func (s *Scene) diagPage() toolkit.Widget {
 	page.AddFlex(card(T("diag.budget"), s.bTable, cardPad), 2)
 	page.AddFlex(card(T("diag.spenders"), s.sTable, cardPad), 2)
 	page.AddFlex(card(T("diag.leases"), s.qTable, cardPad), 2)
+	refs := toolkit.NewHBox()
+	refs.Spacing = px(gap)
+	refs.AddFlex(s.rTable, 3)
+	refs.AddFlex(s.rDetail, 2)
+	page.AddFlex(card(T("diag.refusals"), refs, cardPad), 2)
 	page.AddFixed(s.bNote, px(toolkit.StatusbarH))
 	page.AddFixed(s.qNote, px(toolkit.StatusbarH))
+	page.AddFixed(s.rNote, px(toolkit.StatusbarH))
 	return page
 }

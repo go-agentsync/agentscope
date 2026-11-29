@@ -185,7 +185,7 @@ func TestScannerKeepsTheOwnerAcrossPassesAndARestart(t *testing.T) {
 		}
 	}
 	// A sum for a family that does not exist is dropped.
-	os.WriteFile(cache, []byte(`{"v":3,"sums":[{"b":600,"f":9,"c":{"o":1}},{"b":600,"f":1,"c":{"o":1}}]}`), 0o600)
+	os.WriteFile(cache, []byte(`{"v":4,"sums":[{"b":600,"f":9,"c":{"o":1}},{"b":600,"f":1,"c":{"o":1}}]}`), 0o600)
 	if s4 := NewScanner(filepath.Join(root, "projects"), cache); len(s4.sums) != 1 {
 		t.Fatalf("%v", s4.sums)
 	}

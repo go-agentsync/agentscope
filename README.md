@@ -570,6 +570,18 @@ the demo snapshot plus a near-full account, a leaking gate and so on); the
 holds add up to 3 min 3.75 s (a test keeps them within 170 to 190 s), 37 frames,
 916 KB raw and 144 KB gzipped, and the WebM is 1.2 MB.
 
+**The SVG fills its container.** Its root carries a `viewBox` and no `width` or
+`height`, so it scales to the page or the `<img>` that holds it.
+
+**A player page.** `--format html` (or an `--out` ending in `.html`) wraps the
+same SVG in one self-contained page with play/pause, a seek bar, the keyboard
+controls and a `#t=<ms>` deep link (go-widgets/svg `Player`; the page is in the
+language the capture was recorded in).
+
+```sh
+agentscope capture --scenario diagnose --out diagnose.html
+```
+
 **WebM, for the platforms that take video only.** `--format webm` (or an `--out`
 ending in `.webm`; a format that contradicts the extension is refused) rasterises
 the very frames of the animated SVG, each shown for its step's hold, and encodes

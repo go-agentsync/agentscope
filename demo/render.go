@@ -79,7 +79,7 @@ func Render(name string, o Options) (*Result, error) {
 		frames = append(frames, svg.Frame{At: at, SVG: b})
 		at += st.Hold
 	}
-	doc, err := assemble(frames, svg.Options{End: at, Title: sc.Title})
+	doc, err := assemble(frames, svg.Options{End: at, Title: sc.Title, Responsive: true})
 	if err != nil {
 		return nil, err
 	}

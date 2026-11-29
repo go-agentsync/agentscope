@@ -36,15 +36,16 @@ const (
 const (
 	FormatSVG  = "svg"
 	FormatWebM = "webm"
+	FormatHTML = "html"
 )
 
 // ResolveFormat settles the output format from --format and the --out path. An
-// empty format is inferred from the extension (.svg or .webm) and is svg when the
+// empty format is inferred from the extension (.svg, .webm or .html) and is svg when the
 // path has neither; a named format must not contradict a known extension.
 func ResolveFormat(format, out string) (string, error) {
 	ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(out), "."))
 	fromExt := ""
-	if ext == FormatSVG || ext == FormatWebM {
+	if ext == FormatSVG || ext == FormatWebM || ext == FormatHTML {
 		fromExt = ext
 	}
 	switch format = strings.ToLower(format); format {
@@ -53,13 +54,13 @@ func ResolveFormat(format, out string) (string, error) {
 			return fromExt, nil
 		}
 		return FormatSVG, nil
-	case FormatSVG, FormatWebM:
+	case FormatSVG, FormatWebM, FormatHTML:
 		if fromExt != "" && fromExt != format {
 			return "", fmt.Errorf("--format %s contradicts the .%s extension of --out %q", format, fromExt, truncate(out, 80))
 		}
 		return format, nil
 	}
-	return "", fmt.Errorf("--format %q: want svg or webm", truncate(format, 40))
+	return "", fmt.Errorf("--format %q: want svg, webm or html", truncate(format, 40))
 }
 
 // CheckQuality refuses a quality outside 1 to 63 (0 is the default). Any size is

@@ -1,13 +1,10 @@
 package demo
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/go-widgets/svg"
 )
 
 func TestRenderHTMLRefusals(t *testing.T) {
@@ -16,13 +13,6 @@ func TestRenderHTMLRefusals(t *testing.T) {
 	}
 	if _, err := WriteHTML("no-such-scenario", filepath.Join(t.TempDir(), "a.html"), Options{}); err == nil {
 		t.Error("an unknown scenario must be refused")
-	}
-	boom := errors.New("boom")
-	old := playerPage
-	playerPage = func([]byte, svg.PlayerOptions) ([]byte, error) { return nil, boom }
-	defer func() { playerPage = old }()
-	if _, err := RenderHTML("theme-lang", Options{}); !errors.Is(err, boom) {
-		t.Errorf("a player failure must reach the caller: %v", err)
 	}
 }
 

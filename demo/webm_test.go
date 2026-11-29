@@ -2,9 +2,7 @@ package demo
 
 import (
 	"bytes"
-	"errors"
 	"image"
-	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -15,6 +13,8 @@ import (
 
 	"github.com/go-avkit/avkit/container"
 	"github.com/go-avkit/avkit/vp8enc"
+	"github.com/go-widgets/svg/capture"
+	"github.com/go-widgets/svg/capture/webm"
 	"github.com/thesyncim/govpx"
 )
 
@@ -120,7 +120,7 @@ func TestWebMDecodesBackToTheSVGFrames(t *testing.T) { decodeBack(t, alignedOpts
 // The bound holds at the size the program records by default, not only at the
 // small test size.
 func TestWebMDecodesBackAtTheDefaultSize(t *testing.T) {
-	w, h, _ := ParseSize(DefaultSize)
+	w, h, _ := capture.ParseSize(capture.DefaultSize)
 	decodeBack(t, Options{W: w, H: h})
 }
 
@@ -177,7 +177,7 @@ func decodeNames(t *testing.T, o Options, names ...string) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			img, err := gfxRasterizer{}.Rasterize(svgFrame, o.W, o.H)
+			img, err := webm.Rasterizer{}.Rasterize(svgFrame, o.W, o.H)
 			if err != nil {
 				t.Fatalf("%s frame %d: %v", n, i, err)
 			}
@@ -267,66 +267,6 @@ func TestWebMFramesAreTheSVGFrames(t *testing.T) {
 	}
 }
 
-func TestResolveFormat(t *testing.T) {
-	for _, c := range []struct{ format, out, want, err string }{
-		{"", "", "svg", ""},
-		{"", "a.svg", "svg", ""},
-		{"", "a.WEBM", "webm", ""},
-		{"", "a.bin", "svg", ""},
-		{"webm", "", "webm", ""},
-		{"webm", "a.bin", "webm", ""},
-		{"WebM", "a.webm", "webm", ""},
-		{"svg", "a.webm", "", "contradicts"},
-		{"webm", "dir.svg/a.svg", "", "contradicts"},
-		{"gif", "", "", "want svg, webm or html"},
-		{"", "a.HTML", "html", ""},
-		{"html", "a.bin", "html", ""},
-		{"html", "a.svg", "", "contradicts"},
-	} {
-		got, err := ResolveFormat(c.format, c.out)
-		if c.err == "" && (err != nil || got != c.want) || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
-			t.Errorf("ResolveFormat(%q, %q) = %q, %v; want %q %q", c.format, c.out, got, err, c.want, c.err)
-		}
-	}
-}
-
-func FuzzResolveFormat(f *testing.F) {
-	f.Add("", "a.svg")
-	f.Add("webm", "x.webm")
-	f.Add("svg", "x.webm")
-	f.Add("\x00", "..")
-	f.Fuzz(func(t *testing.T, format, out string) {
-		got, err := ResolveFormat(format, out)
-		if err != nil {
-			return
-		}
-		if got != FormatSVG && got != FormatWebM && got != FormatHTML {
-			t.Fatalf("format %q", got)
-		}
-		if ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(out), ".")); (ext == "svg" || ext == "webm" || ext == "html") && ext != got {
-			t.Fatalf("%q resolved to %s against the .%s extension", out, got, ext)
-		}
-	})
-}
-
-func TestCheckQuality(t *testing.T) {
-	for _, c := range []struct {
-		q   int
-		err string
-	}{
-		{0, ""},
-		{64, "--quality 64"},
-		{-1, "--quality -1"},
-		{1, ""},
-		{63, ""},
-	} {
-		err := CheckQuality(c.q)
-		if c.err == "" && err != nil || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
-			t.Errorf("CheckQuality(%d) = %v, want %q", c.q, err, c.err)
-		}
-	}
-}
-
 // A size that is not a multiple of 16 on either side is taken: vp8enc pads the
 // planes to whole macroblocks (avkit v0.20.2) and the key frame carries the real
 // size, so the decoded picture is the window's, and the bound still holds.
@@ -343,52 +283,6 @@ func TestWebMRefusesWhatItCannotEncode(t *testing.T) {
 	noPanic(t, "RenderWebM of an unknown scenario", func() { _, unknown = RenderWebM("nope", alignedOpts, 0) })
 	if unknown == nil || !strings.Contains(unknown.Error(), "unknown scenario") {
 		t.Errorf("an unknown scenario: %v", unknown)
-	}
-}
-
-// failing makes each seam fail in turn, to show the failure reaches the caller.
-type failRas struct{ img *image.NRGBA }
-
-func (f failRas) Rasterize([]byte, int, int) (*image.NRGBA, error) { return f.img, errors.New("boom") }
-
-func TestWebMFailuresReachTheCaller(t *testing.T) {
-	r, err := Render("theme-lang", alignedOpts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := encodeWebM(r, alignedOpts, 10, failRas{}); err == nil || !strings.Contains(err.Error(), "boom") {
-		t.Errorf("rasteriser failure: %v", err)
-	}
-	old := newVP8
-	defer func() { newVP8 = old }()
-	newVP8 = func(io.Writer, vp8enc.Options) (*vp8enc.Encoder, error) { return nil, errors.New("no encoder") }
-	if _, err := encodeWebM(r, alignedOpts, 10, gfxRasterizer{}); err == nil || !strings.Contains(err.Error(), "no encoder") {
-		t.Errorf("encoder failure: %v", err)
-	}
-	newVP8 = old
-	// A rasteriser answering the wrong size is refused by Video; a doc that gfx
-	// cannot parse by the rasteriser.
-	var broken error
-	noPanic(t, "Rasterize of a broken document", func() { _, broken = (gfxRasterizer{}).Rasterize([]byte("<svg"), 640, 384) })
-	if broken == nil {
-		t.Error("a broken document rasterised")
-	}
-	if _, err := (gfxRasterizer{}).Rasterize([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>`), 640, 384); err == nil || !strings.Contains(err.Error(), "want 640x384") {
-		t.Errorf("a wrong-sized frame: %v", err)
-	}
-}
-
-func TestVP8SinkRefusesAWrongSizedFrame(t *testing.T) {
-	s := &vp8Sink{quality: 10}
-	var buf bytes.Buffer
-	if err := s.Open(&buf, 64, 64); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.WriteFrame(image.NewNRGBA(image.Rect(0, 0, 32, 32)), time.Second); err == nil {
-		t.Error("a 32x32 frame in a 64x64 file accepted")
-	}
-	if err := s.Close(); err != nil {
-		t.Error(err)
 	}
 }
 
@@ -433,13 +327,5 @@ func TestWriteWebMRefusesAGitTreeAndWrites(t *testing.T) {
 	// does not have (WriteFile's own failure would return the render with it).
 	if got, err := WriteWebM("theme-lang", filepath.Join(out, "b.webm"), alignedOpts, 0); err == nil || got != nil {
 		t.Errorf("a directory under a file created: %v, %v", got, err)
-	}
-}
-
-func TestVP8SinkClosesWithoutOpening(t *testing.T) {
-	var err error
-	noPanic(t, "Close of a sink never opened", func() { err = (&vp8Sink{}).Close() })
-	if err != nil {
-		t.Error(err)
 	}
 }

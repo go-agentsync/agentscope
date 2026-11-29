@@ -4,6 +4,8 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+
+	"github.com/go-widgets/svg/capture/webm"
 )
 
 // BenchmarkWebM times the rasterising and the VP8 encoding of each scenario at the
@@ -25,11 +27,11 @@ func BenchmarkWebM(b *testing.B) {
 		b.Run(n, func(b *testing.B) {
 			var size int
 			for i := 0; i < b.N; i++ {
-				w, err := encodeWebM(r, o, DefaultQuality, gfxRasterizer{})
+				w, err := webm.Encode(r.Result, o.W, o.H, webm.DefaultQuality)
 				if err != nil {
 					b.Fatal(err)
 				}
-				size = len(w.Bytes)
+				size = len(w)
 			}
 			b.ReportMetric(float64(size), "webm-bytes")
 			b.ReportMetric(float64(len(r.Doc.Slots())), "slots")

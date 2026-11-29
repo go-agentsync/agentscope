@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-agentsync/agentscope/accounts"
 	"github.com/go-agentsync/agentscope/quota"
+	"github.com/go-widgets/svg/capture"
 )
 
 // The leak test: a capture is published, so it must hold nothing of the machine
@@ -280,7 +281,7 @@ func TestTheLeakScanCatchesAnInjectedRealLookingValue(t *testing.T) {
 	}
 	// Each injection goes into a different surface of a small, clean capture
 	// (decoding a 3 MB one 18 times would only slow the proof down).
-	r = &Result{SVG: []byte(`<svg xmlns="http://www.w3.org/2000/svg"><title>Acme Lab</title><g/></svg>`), Texts: []string{"Acme Lab"}}
+	r = &Result{Result: &capture.Result{SVG: []byte(`<svg xmlns="http://www.w3.org/2000/svg"><title>Acme Lab</title><g/></svg>`), Texts: []string{"Acme Lab"}}}
 	if clean := firstLeak(t, r, deny); clean != "" {
 		t.Fatalf("a clean stub reads as leaking: %s", clean)
 	}
@@ -288,12 +289,14 @@ func TestTheLeakScanCatchesAnInjectedRealLookingValue(t *testing.T) {
 		{"name", "Jane Realperson"}, {"org", "REALORG HOLDINGS"}, {"email", "someone@elsewhere.org"},
 		{"repo path", "see github.com/realorg/secret"}, {"host", "mybox.local"}, {"deny email", "jane.realperson@realcorp.io"},
 	} {
-		bad := *r
+		cp := *r.Result
+		bad := Result{Result: &cp}
 		bad.Texts = append(append([]string{}, r.Texts...), inj.value)
 		if firstLeak(t, &bad, deny) == "" {
 			t.Errorf("%s: %q in a drawn string was not caught", inj.name, inj.value)
 		}
-		bad = *r
+		cp2 := *r.Result
+		bad = Result{Result: &cp2}
 		bad.SVG = []byte(strings.Replace(string(r.SVG), "</svg>", "<title>"+inj.value+"</title></svg>", 1))
 		if firstLeak(t, &bad, deny) == "" {
 			t.Errorf("%s: %q in a <title> was not caught", inj.name, inj.value)

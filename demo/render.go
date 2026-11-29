@@ -28,6 +28,7 @@ type Result struct {
 	Raster   int           // elements that embed a PNG; 0 means fully vector
 	Doc      *svg.Document // the assembly, whose Frame(i) is the still of slot i
 	Texts    []string      // every distinct string drawn: the outlines hide them from a text scan
+	LangSel  []int         // the view-model's language setting when each frame was recorded
 }
 
 // The calls that fail only on a condition a validated capture never meets are
@@ -60,9 +61,11 @@ func Render(name string, o Options) (*Result, error) {
 
 	var frames []svg.Frame
 	var at time.Duration
+	var langs []int
 	raster := 0
 	for i, st := range sc.Steps() {
 		st.Do(env)
+		langs = append(langs, env.VM.Prefs.LangSel.Get())
 		rec, err := newRecorder(o.W, o.H)
 		if err != nil {
 			return nil, err
@@ -80,7 +83,7 @@ func Render(name string, o Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Result{SVG: doc.SVG(), Frames: len(frames), Duration: doc.Duration(), Stats: doc.Stats(), Raster: raster, Doc: doc, Texts: src.Texts()}, nil
+	return &Result{SVG: doc.SVG(), Frames: len(frames), Duration: doc.Duration(), Stats: doc.Stats(), Raster: raster, Doc: doc, Texts: src.Texts(), LangSel: langs}, nil
 }
 
 // DefaultOutDir is the durable directory captures go to: under the user's config

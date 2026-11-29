@@ -27,13 +27,9 @@ const (
 
 func secs(n int) time.Duration { return time.Duration(n) * time.Second }
 
-// diagnoseSteps is the capture, starting in language start and ending in the
-// other one, so that the pair of captures shows every caption in both.
+// diagnoseSteps is the capture, played in language start from the first frame to
+// the last: a capture published on GitHub is English, its twin is French.
 func diagnoseSteps(start int) []Step {
-	other := langFR
-	if start == langFR {
-		other = langEN
-	}
 	o := DiagOpts{Guard: GuardMeasured}
 	show := func(e *Env) {
 		e.VM.SetConn("connected", "")
@@ -120,7 +116,9 @@ func diagnoseSteps(start int) []Step {
 
 		// Preferences, then the end of the stream.
 		at(secs(5), "dark", tab(ui.TabGraph), setPrefs(2, start)),
-		at(secs(6), "lang", setPrefs(2, other)),
+		// The language caption describes the selector without using it: the capture
+		// stays in its own language from the first frame to the last.
+		at(secs(6), "lang"),
 		at(secs(5), "lost", func(e *Env) { e.VM.SetConn("lost", "") }),
 		at(secs(7), "ended", func(e *Env) { e.VM.SetConn("ended", "") }),
 	}
@@ -129,7 +127,7 @@ func diagnoseSteps(start int) []Step {
 
 func init() {
 	scenarios = append(scenarios,
-		Scenario{"diagnose", "agentscope diagnose: how to find what is wrong, in English then French", func() []Step { return diagnoseSteps(langEN) }},
-		Scenario{"diagnose-fr", "agentscope diagnostic : trouver ce qui ne va pas, en français puis en anglais", func() []Step { return diagnoseSteps(langFR) }},
+		Scenario{"diagnose", "agentscope diagnose: how to find what is wrong, in English", func() []Step { return diagnoseSteps(langEN) }},
+		Scenario{"diagnose-fr", "agentscope diagnostic : trouver ce qui ne va pas, en français", func() []Step { return diagnoseSteps(langFR) }},
 	)
 }

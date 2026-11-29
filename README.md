@@ -563,8 +563,9 @@ zero), then theme, language, a lost connection and the end of the stream.
 The caption band under the status line is an ordinary toolkit widget bound to
 `ViewModel.Caption`, and its words are in the i18n catalogs (English and French),
 so a language switch rewrites it. The live screen never sets it: the band then
-takes no room. `--scenario diagnose` starts in English and ends in French,
-`--scenario diagnose-fr` the other way round. The data is invented (`DiagSnapshot`:
+takes no room. `--scenario diagnose` is in English from its first frame to its last (a test reads
+the language setting off the view-model at record time), `--scenario diagnose-fr`
+is its French twin. The data is invented (`DiagSnapshot`:
 the demo snapshot plus a near-full account, a leaking gate and so on); the
 holds add up to 3 min 3.75 s (a test keeps them within 170 to 190 s), 37 frames,
 916 KB raw and 144 KB gzipped, and the WebM is 1.2 MB.

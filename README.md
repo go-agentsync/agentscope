@@ -547,7 +547,9 @@ repainted), `theme-lang` (Light to Dark, then English to French) and `diagnose`
 
 #### `--scenario diagnose`: how to diagnose with agentscope (3 minutes)
 
-<img src="https://go-agentsync.github.io/img/agentscope-diagnose.svg" width="640" alt="agentscope diagnose: a three-minute captioned tour of everything the screen says about a sick fleet">
+<a href="https://go-agentsync.github.io/agentscope-diagnose.html"><img src="https://go-agentsync.github.io/img/agentscope-diagnose.svg" width="640" alt="agentscope diagnose: a three-minute captioned tour of everything the screen says about a sick fleet"></a>
+
+[Open it in a player](https://go-agentsync.github.io/agentscope-diagnose.html) (play, pause, seek).
 
 A captioned tour of what the screen tells you when something is wrong, in the
 order to read it: the connection (connecting, cannot dial, connected), the

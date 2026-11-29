@@ -305,6 +305,22 @@ exist yet reads "none yet"; one that cannot be listed is "not measured" with its
 reason, never "no one waits"; queue files that cannot be read are counted under the
 table whenever there is one.
 
+#### Refusals
+
+The fourth pane, "Refusals (last 2 h)", lists which session was refused by which gate:
+one row per session and gate with the count and the time of the last refusal, read from
+the transcripts (PreToolUse denials, hook-error tool results and Stop hooks' blocking
+errors, a sub-agent's counting for its session). A session refused three times by one gate
+within 15 minutes is red ("burst"), and so is one whose last three tool results were
+all refusals and which was refused within the last 15 minutes ("stuck"). Selecting a row
+shows the gates' own latest words to that session, with the command a gate quotes cut
+away, token-shaped strings removed (gitsafe's redaction), the home directory written `~`
+and each excerpt capped at 200 characters. Before the first pass over the transcripts the
+pane says "not measured", never "none". The `replystamp` count is cross-checked against
+that program's own denial log (`<config dir>/fleettools/replystamp/denials.jsonl`); a
+disagreement is written under the table, never averaged. The first start after this
+version rebuilds the transcript cache (its format changed to remember sessions).
+
 ### Guardrails
 
 The third tab, **Guardrails**, answers one question: do the fleet's gates work?

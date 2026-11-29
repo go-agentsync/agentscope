@@ -91,6 +91,41 @@ func diagQueues(m QueueMode) *model.Queues {
 	}
 }
 
+// RefusalMode says what the refusals pane has to show.
+type RefusalMode int
+
+const (
+	// RefusalNone: the view has not been built yet (nil data).
+	RefusalNone RefusalMode = iota
+	// RefusalBurst: a session was refused three times by one gate, another once.
+	RefusalBurst
+)
+
+// diagRefusals is the refusals pane's data: session 2 was refused three times
+// within fifteen minutes by the replystamp gate (red), session 4 once by another.
+func diagRefusals(m RefusalMode) *model.Refusals {
+	if m != RefusalBurst {
+		return nil
+	}
+	return &model.Refusals{
+		At:    Epoch.Unix(),
+		Cell:  model.Cell{State: model.Measured},
+		Check: model.RefusalCheck{Transcript: 3, Log: 3, State: model.LogOK},
+		Rows: []model.RefusalRow{
+			{Session: sessionID(2), Gate: "replystamp", Count: 3, Last: Epoch.Add(-2 * time.Minute).Unix(), Why: model.RefusalBurst,
+				Excerpts: []model.RefusalExcerpt{
+					{At: Epoch.Add(-2 * time.Minute).Unix(), Gate: "replystamp", Text: "the reply does not start with the local date and time"},
+					{At: Epoch.Add(-6 * time.Minute).Unix(), Gate: "replystamp", Text: "the reply does not start with the local date and time"},
+					{At: Epoch.Add(-11 * time.Minute).Unix(), Gate: "guard-bash", Text: "a pipeline: write a Go program instead"},
+				}},
+			{Session: sessionID(4), Gate: "guard-bash", Count: 1, Last: Epoch.Add(-40 * time.Minute).Unix(),
+				Excerpts: []model.RefusalExcerpt{
+					{At: Epoch.Add(-40 * time.Minute).Unix(), Gate: "guard-bash", Text: "gh is retired: use ghget"},
+				}},
+		},
+	}
+}
+
 // DiagOpts picks the diagnostic situation of DiagSnapshot.
 type DiagOpts struct {
 	LabColor, PersonalColor string
@@ -99,6 +134,7 @@ type DiagOpts struct {
 	Guard                   GuardMode
 	Budget                  BudgetMode
 	Queues                  QueueMode
+	Refusals                RefusalMode
 }
 
 const (
@@ -133,6 +169,7 @@ func DiagSnapshot(o DiagOpts) model.Snapshot {
 	s.Guardrails = diagGuardrails(o.Guard)
 	s.Budget = diagBudget(o.Budget)
 	s.Queues = diagQueues(o.Queues)
+	s.Refusals = diagRefusals(o.Refusals)
 
 	// Context pressure: calm, fair, warm, hot and critical are all on screen.
 	s.Sessions[0].Context = 190_000

@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/go-agentsync/agentscope/accounts"
+	"github.com/go-agentsync/agentscope/guard"
 	"github.com/go-agentsync/agentscope/model"
 	"github.com/go-agentsync/agentscope/quota"
 )
@@ -69,6 +70,12 @@ type fileState struct {
 	Offset int64    `json:"off"`
 	Size   int64    `json:"size"`
 	Recent []recent `json:"recent,omitempty"`
+	// Streak is how many tool results at the end of what was read were gate
+	// refusals in a row, LastRef when the latest was (Unix seconds).
+	Streak  int   `json:"st,omitempty"`
+	LastRef int64 `json:"lr,omitempty"`
+	// ses is the session the file belongs to, set when it is read.
+	ses string
 }
 
 // Stats says what a Refresh did, for tests and for the cold-scan measurement.
@@ -104,12 +111,21 @@ type Scanner struct {
 	// scanned is whether a Refresh ended (before it, refusals are "not measured").
 	refCut  time.Time
 	scanned bool
+	// evs are the refusals of the last RefusalWindow with who they were for and the
+	// gate's words (see refusal.go); evCut is the oldest instant one is kept from;
+	// home is written "~" in those words; unreadable counts the transcripts the
+	// last Refresh could not open.
+	evs        []guard.Event
+	evCut      time.Time
+	home       string
+	unreadable int
 }
 
 // NewScanner reads transcripts under root and keeps its cache in cacheFile
 // ("" keeps none). A cache that cannot be read is ignored: it is rebuilt.
 func NewScanner(root, cacheFile string) *Scanner {
 	s := &Scanner{root: root, cache: cacheFile, files: map[string]*fileState{}, sums: map[sumKey]Counts{}, refs: map[refKey]int64{}}
+	s.home, _ = os.UserHomeDir() // "" keeps home paths as they are
 	s.load()
 	return s
 }
@@ -176,10 +192,15 @@ func (s *Scanner) Refresh(now time.Time) Stats {
 	// Refusals reach further back than tokens, so a file is read from as far back
 	// as they do (its token lines older than cutoff are skipped by their dates).
 	s.refCut = now.Add(-KeepRefusals)
+	s.evCut = now.Add(-RefusalWindow)
+	s.unreadable = 0
 	seen := map[string]bool{}
 	_ = filepath.WalkDir(s.root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".jsonl") {
 			return nil
+		}
+		if d.Type()&fs.ModeSymlink != 0 && !s.inside(p) {
+			return nil // a link out of the transcript tree is not read
 		}
 		info, err := d.Info()
 		if err != nil || info.ModTime().Before(s.refCut) {
@@ -220,6 +241,16 @@ func (s *Scanner) Refresh(now time.Time) Stats {
 			s.dirty = true
 		}
 	}
+	kept := s.evs[:0]
+	for _, e := range s.evs {
+		if e.T >= s.evCut.Unix() {
+			kept = append(kept, e)
+		}
+	}
+	if len(kept) != len(s.evs) {
+		s.dirty = true
+	}
+	s.evs = kept
 	s.scanned = true
 	s.save()
 	return st
@@ -228,12 +259,14 @@ func (s *Scanner) Refresh(now time.Time) Stats {
 func (s *Scanner) scanFile(p string, size int64, fs *fileState, cutoff time.Time, st *Stats) {
 	f, err := os.Open(p)
 	if err != nil {
+		s.unreadable++
 		return
 	}
 	defer f.Close()
 	if size < fs.Offset { // rewritten: start over (its old sums stay; ids restart)
 		*fs = fileState{}
 	}
+	fs.ses = sessionOf(p)
 	if _, err := f.Seek(fs.Offset, io.SeekStart); err != nil {
 		return
 	}
@@ -267,7 +300,7 @@ func (s *Scanner) fold(line []byte, fs *fileState, cutoff time.Time, st *Stats) 
 		}
 		return
 	}
-	if s.foldRefusals(line) {
+	if s.foldRefusals(line, fs) {
 		return
 	}
 	if !bytes.Contains(line, assistantMark) || !bytes.Contains(line, usageMark) {
@@ -423,6 +456,7 @@ type cacheFile struct {
 	Files   map[string]*fileState `json:"files"`
 	Sums    []cachedSum           `json:"sums"`
 	Refs    []cachedRef           `json:"refs,omitempty"`
+	Events  []guard.Event         `json:"ev,omitempty"`
 }
 
 // cachedSum is a sum as kept on disk (a JSON object cannot be keyed by a struct).
@@ -433,16 +467,14 @@ type cachedSum struct {
 	C Counts `json:"c"`
 }
 
-// The version 1 cache had no accounts, the version 2 no refusals; each is rebuilt.
-const cacheVersion = 3
+// The version 1 cache had no accounts, the version 2 no refusals, the version 3 no
+// refusals per session; each is rebuilt.
+const cacheVersion = 4
 
 func (s *Scanner) load() {
 	// No cache path reads nothing: ReadFile("") is an error, so an empty path
 	// needs no refusal of its own.
-	b, err := os.ReadFile(s.cache)
-	if err != nil {
-		return
-	}
+	b, _ := os.ReadFile(s.cache) // unreadable is empty, which the decode below refuses
 	var c cacheFile
 	if json.Unmarshal(b, &c) != nil || c.Version != cacheVersion {
 		return
@@ -462,6 +494,11 @@ func (s *Scanner) load() {
 			s.refs[refKey{r.H, r.G}] = r.N
 		}
 	}
+	for _, e := range c.Events {
+		if e.Session != "" && e.Gate != "" {
+			s.evs = append(s.evs, e)
+		}
+	}
 }
 
 func (s *Scanner) save() {
@@ -472,7 +509,7 @@ func (s *Scanner) save() {
 	for k, v := range s.sums {
 		sums = append(sums, cachedSum{k.Bucket, k.Acct, k.Fam, v})
 	}
-	b, err := json.Marshal(cacheFile{Version: cacheVersion, Files: s.files, Sums: sums, Refs: s.cachedRefs()})
+	b, err := json.Marshal(cacheFile{Version: cacheVersion, Files: s.files, Sums: sums, Refs: s.cachedRefs(), Events: s.evs})
 	if err != nil || os.MkdirAll(filepath.Dir(s.cache), 0o700) != nil {
 		return
 	}

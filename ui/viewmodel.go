@@ -299,6 +299,7 @@ func (vm *ViewModel) Apply(s model.Snapshot) {
 	vm.Guard.Data.Set(s.Guardrails)
 	vm.Diag.Budget.Set(s.Budget)
 	vm.Diag.Queues.Set(s.Queues)
+	vm.Diag.Refusals.Set(s.Refusals)
 	// A new Usage value with the same content is not a change: setting it would
 	// rebuild every chart and repaint the Quota tab for nothing.
 	if sig := usageSig(s.Usage); sig != vm.usageSig {

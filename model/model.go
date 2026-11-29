@@ -36,6 +36,9 @@ type Snapshot struct {
 	Budget *Budget `json:"budget,omitempty"`
 	// Queues is the Diagnostics tab's lease queue view; nil until it was read.
 	Queues *Queues `json:"queues,omitempty"`
+	// Refusals is the Diagnostics tab's refusals view: the gates' refusals per
+	// session in the last two hours; nil until the engine built it.
+	Refusals *Refusals `json:"refusals,omitempty"`
 	// ContextWindow is the size, in tokens, at which Claude Code compacts a
 	// context: what a session's Context is measured against.
 	ContextWindow int64 `json:"contextWindow,omitempty"`

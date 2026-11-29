@@ -40,6 +40,8 @@ var enCaps = map[string]string{
 	"caption.budgetgap.t": "Not measured is not zero",
 	"caption.budgetgap.b": "No token file and an empty call ledger: the pane says not measured and why, shows no number, and nothing in it is green. A budget it could not read is never a budget at 0.",
 	"caption.queue.t":     "Lease queues",
+	"caption.refusals.t":  "Who the gates refuse",
+	"caption.refusals.b":  "Diagnostics, fourth pane: which session was refused by which gate in the last two hours, read from the transcripts. A session refused three times by one gate within fifteen minutes is red; select a row to read the gates' own words, with secrets removed. Before the first pass it says not measured, never none.",
 	"caption.queue.b":     "Diagnostics, third pane: who waits for which repository, behind whom. The holder of docs-site has done nothing for hours while two sessions wait, so its cell is red. A queue file that could not be read is counted under the table, never hidden.",
 
 	"caption.search.t":  "Search",
@@ -122,6 +124,8 @@ var frCaps = map[string]string{
 	"caption.budgetgap.t": "Non mesuré n'est pas zéro",
 	"caption.budgetgap.b": "Pas de fichier de jeton et un journal d'appels vide : le volet dit non mesuré et pourquoi, n'affiche aucun chiffre, et rien n'y est vert. Un budget illisible n'est jamais un budget à 0.",
 	"caption.queue.t":     "Files d'attente des baux",
+	"caption.refusals.t":  "Qui les portes refusent",
+	"caption.refusals.b":  "Diagnostics, quatrième volet : quelle session a été refusée par quelle porte ces deux dernières heures, lu dans les transcriptions. Une session refusée trois fois par une porte en quinze minutes est rouge ; choisissez une ligne pour lire les mots des portes, secrets retirés. Avant la première lecture, il dit non mesuré, jamais aucun.",
 	"caption.queue.b":     "Diagnostics, troisième volet : qui attend quel dépôt, derrière qui. Le détenteur de docs-site ne fait plus rien depuis des heures alors que deux sessions attendent, donc sa cellule est rouge. Un fichier de file illisible est compté sous le tableau, jamais caché.",
 
 	"caption.search.t":  "Recherche",

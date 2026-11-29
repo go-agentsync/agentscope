@@ -59,7 +59,9 @@ func TestWriteHTMLReportsAnUnwritableTarget(t *testing.T) {
 	if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := WriteHTML("theme-lang", filepath.Join(blocker, "a.html"), Options{}); err == nil {
-		t.Error("a directory that is a file must fail")
+	// The directory step fails first and returns no page; a dropped check would
+	// fall through to the file write and hand the page back with its error.
+	if h, err := WriteHTML("theme-lang", filepath.Join(blocker, "a.html"), Options{}); err == nil || h != nil {
+		t.Errorf("a directory that is a file must fail with no page: %v, %v", h != nil, err)
 	}
 }

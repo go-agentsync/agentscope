@@ -16,7 +16,8 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	budgetConfig = budget.Config{LedgerPath: filepath.Join(dir, "calls.jsonl"), TokenFile: filepath.Join(dir, "none")}
-	toolsBin = func() string { return filepath.Join(dir, "bin") } // absent: nothing scanned, nothing asked
+	toolsBin = func() string { return filepath.Join(dir, "bin") }  // absent: nothing scanned, nothing asked
+	clonesRoot = func() string { return filepath.Join(dir, "ws") } // absent: no git is run
 	code := m.Run()
 	os.RemoveAll(dir)
 	os.Exit(code)

@@ -42,6 +42,9 @@ type Snapshot struct {
 	// Tools is the Diagnostics tab's tools view: the Go programs installed in
 	// ~/.local/bin; nil until the first pass ended.
 	Tools *Tools `json:"tools,omitempty"`
+	// Clones is the Diagnostics tab's clones view: the git clones and worktrees
+	// under the workspace root; nil until the first pass ended.
+	Clones *Clones `json:"clones,omitempty"`
 	// ContextWindow is the size, in tokens, at which Claude Code compacts a
 	// context: what a session's Context is measured against.
 	ContextWindow int64 `json:"contextWindow,omitempty"`

@@ -102,4 +102,11 @@ func TestDiagnoseExtendsTheDemoWithoutLeakingTheDefault(t *testing.T) {
 		v.Rows[0].Level() != model.LevelRed || v.Rows[1].Level() != model.LevelAmber || v.NoSum != 2 {
 		t.Errorf("trouble: %+v", v)
 	}
+	if DiagSnapshot(DiagOpts{Clones: CloneNone}).Clones != nil {
+		t.Error("CloneNone must carry no clones")
+	}
+	if v := DiagSnapshot(DiagOpts{Clones: CloneTrouble}).Clones; v == nil || len(v.Rows) != 5 || v.Level() != model.LevelRed ||
+		v.Rows[0].Level() != model.LevelRed || v.Rows[1].Level() != model.LevelRed || v.Rows[2].Level() != model.LevelAmber || v.Ahead != 1 {
+		t.Errorf("clones trouble: %+v", v)
+	}
 }

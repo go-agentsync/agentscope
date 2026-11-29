@@ -20,6 +20,8 @@ func (s *Scene) buildDiagWidgets() {
 	s.rDetail = toolkit.NewWrapList(nil)
 	s.tTable = toolkit.NewTable(diagToolColumns(1), nil)
 	s.tNote = toolkit.NewLabel("")
+	s.cTable = toolkit.NewTable(diagCloneColumns(1), nil)
+	s.cNote = toolkit.NewLabel("")
 }
 
 // bindDiag connects the Diagnostics widgets to the ViewModel.
@@ -37,7 +39,21 @@ func (s *Scene) bindDiag(invalidate func()) {
 		mvvmtk.BindLabel(s.rNote, d.RefusalNote, invalidate),
 		mvvmtk.BindTableRows(s.tTable, d.ToolRows, ToolLine.Cells, invalidate),
 		mvvmtk.BindLabel(s.tNote, d.ToolNote, invalidate),
+		mvvmtk.BindTableRows(s.cTable, d.CloneRows, CloneLine.Cells, invalidate),
+		mvvmtk.BindLabel(s.cNote, d.CloneNote, invalidate),
 	)
+	// The State cell takes the row's level: red for an orphan worktree, a credential
+	// in the remote or commits only here; amber for the other verdicts.
+	s.cTable.CellFill = func(row, col int) (toolkit.RGBA, bool) {
+		if row < 0 || row >= d.CloneRows.Len() || col != CColState {
+			return toolkit.RGBA{}, false
+		}
+		band, ok := levelBand(d.CloneRows.At(row).Level)
+		if !ok {
+			return toolkit.RGBA{}, false
+		}
+		return PressureColor(band, s.vm.Dark.Get()), true
+	}
 	// The Checksum cell takes the row's level: red for a MISMATCH or an UNVERIFIED
 	// tool, amber for one with no sum, a tool behind or built by an older toolchain.
 	s.tTable.CellFill = func(row, col int) (toolkit.RGBA, bool) {
@@ -102,9 +118,11 @@ func (s *Scene) diagPage() toolkit.Widget {
 	refs.AddFlex(s.rDetail, 2)
 	page.AddFlex(card(T("diag.refusals"), refs, cardPad), 2)
 	page.AddFlex(card(T("diag.tools"), s.tTable, cardPad), 2)
+	page.AddFlex(card(T("diag.clones"), s.cTable, cardPad), 2)
 	page.AddFixed(s.bNote, px(toolkit.StatusbarH))
 	page.AddFixed(s.qNote, px(toolkit.StatusbarH))
 	page.AddFixed(s.rNote, px(toolkit.StatusbarH))
 	page.AddFixed(s.tNote, px(toolkit.StatusbarH))
+	page.AddFixed(s.cNote, px(toolkit.StatusbarH))
 	return page
 }

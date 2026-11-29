@@ -54,7 +54,7 @@ jobs:
       # the View and the ViewModel and is held at 100%, the module at 90%. A
       # package with no statements in the profile is an error, not a pass.
       - name: coverage gate
-        run: go run ./internal/covercheck -profile coverage.out -min total=90 -min ui=100 -min model=100 -min collect=90 -min webui=85 -min cmd/agentscope=90 -min quota=95 -min usage=95 -min guard=95 -min tools=100
+        run: go run ./internal/covercheck -profile coverage.out -min total=90 -min ui=100 -min model=100 -min collect=90 -min webui=85 -min cmd/agentscope=90 -min quota=95 -min usage=95 -min guard=95 -min tools=100 -min clones=100
       # `agentscope stamp` runs on every session's hook, so it and every in-module
       # package it imports (go list -deps ./cmd/agentscope) has every block entered
       # by the suite. A percentage can sit at 100 on a counter that rounds; a block
@@ -63,7 +63,7 @@ jobs:
         run: |
           set -eu
           M=github.com/go-agentsync/agentscope
-          PKGS="$M/accounts,$M/collect,$M/guard,$M/model,$M/quota,$M/serve,$M/tools,$M/usage,$M/webui,$M/wire,$M/cmd/agentscope"
+          PKGS="$M/accounts,$M/clones,$M/collect,$M/guard,$M/model,$M/quota,$M/serve,$M/tools,$M/usage,$M/webui,$M/wire,$M/cmd/agentscope"
           go test -timeout 20m -coverpkg="$PKGS" -coverprofile=cover.out ./...
           go install github.com/go-fleettools/fleettools/cmd/covblocks@v0.157.0
           "$(go env GOPATH)/bin/covblocks" --max 0 cover.out

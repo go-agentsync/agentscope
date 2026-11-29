@@ -358,7 +358,8 @@ of clonestate answers (for up to fifteen minutes) for a repository whose HEAD, i
 and refs did not change, so a tracked file edited in a clean clone shows up within
 that time. On the author's workspace (13,737 repositories and worktrees) a cold pass
 took 456 s at a machine load of about 70 and allocated 2.1 GB in 10.25 million
-allocations (0.15 MB per repository); the pane says so while it waits.
+allocations (0.15 MB per repository); a pass the cache answers took 35 s and
+0.31 GB in 2.5 million allocations. The pane says "reading" until the first pass ends.
 Before the first pass the pane says "not measured", never "none".
 
 ### Guardrails

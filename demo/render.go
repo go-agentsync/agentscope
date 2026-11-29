@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/go-agentsync/agentscope/ui"
@@ -17,7 +18,13 @@ const DefaultSize = "1280x720"
 // Options tune Render. The zero value renders DefaultSize.
 type Options struct {
 	W, H int
+	// Zone is the location the drawn times are written in. nil means UTC, never
+	// the machine's zone: a capture is the same bytes everywhere.
+	Zone *time.Location
 }
+
+// zoneMu serialises renders: each pins the process-wide time.Local.
+var zoneMu sync.Mutex
 
 // Result is one rendered scenario.
 type Result struct {
@@ -55,6 +62,17 @@ func Render(name string, o Options) (*Result, error) {
 	if o.W < MinSize || o.W > MaxSize || o.H < MinSize || o.H > MaxSize {
 		return nil, fmt.Errorf("size %dx%d: each side %d to %d", o.W, o.H, MinSize, MaxSize)
 	}
+	zone := o.Zone
+	if zone == nil {
+		zone = time.UTC
+	}
+	// The ui and the toolkit's chart grid format times with time.Local, which a
+	// live window wants; a capture pins it for the length of the render.
+	zoneMu.Lock()
+	defer zoneMu.Unlock()
+	saved := time.Local
+	time.Local = zone
+	defer func() { time.Local = saved }()
 	scene := ui.NewScene(o.W, o.H)
 	env := &Env{Scene: scene, VM: scene.VM()}
 	src := newOutlines()

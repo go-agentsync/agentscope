@@ -54,8 +54,6 @@ github.com/go-widgets/svg v0.11.0 h1:8rqMWEg2EC4mAqYwSuwTf95OrwwM6yGcMac8MfPwRRk
 github.com/go-widgets/svg v0.11.0/go.mod h1:94bqu60qC38Azz/ySqRFbb+bFUTwC0wpjkytu93sQFQ=
 github.com/go-widgets/textinput v0.1.0 h1:ifx1RjbPIWtlokoBLV1ZwlH+0CeixoMbswlqhNvYNmw=
 github.com/go-widgets/textinput v0.1.0/go.mod h1:Y/k3PDtUEMQ/4psCVKdmUStNWa/EsVAMcCKG2lEtQ5c=
-github.com/go-widgets/toolkit v0.409.0 h1:R/zi5PbxxnBaey/6zG7Vqy1mDYQ/lDalz8PSoH+T+Tk=
-github.com/go-widgets/toolkit v0.409.0/go.mod h1:kH9kV37fxqGKjUT2V/eWaclyxUy46mixatJ2OLE/FpM=
 github.com/go-widgets/toolkit v0.418.0 h1:yDmhAu5F/tvNVZwSlGP+OwilrLC+sbiimjdCu8VsfU4=
 github.com/go-widgets/toolkit v0.418.0/go.mod h1:Pckzf+rZ/3j196NtA6GatdfPEve3711ym/2JtQjLY8k=
 github.com/go-widgets/vcs v0.1.0 h1:1pZQygSsKBWZepAgsTdqh1bwHBjPwaLM4p7bAAONGnk=

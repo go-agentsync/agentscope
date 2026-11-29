@@ -23,6 +23,7 @@ const (
 	TabGraph = iota
 	TabQuota
 	TabGuardrails
+	TabDiagnostics
 )
 
 // ModelChipSlots is how many model families the header shows chips for.
@@ -106,7 +107,9 @@ type ViewModel struct {
 
 	// Guard is the Guardrails tab's state (see guardrails.go).
 	Guard *GuardState
-	// Tab is the shown tab: TabGraph, TabQuota or TabGuardrails.
+	// Diag is the Diagnostics tab's state (see diag_budget.go).
+	Diag *DiagState
+	// Tab is the shown tab: TabGraph, TabQuota, TabGuardrails or TabDiagnostics.
 	Tab *mvvm.Observable[int]
 	// PanelOpen is whether the side panel (the sessions table and the details)
 	// is open over the graph; it starts closed, TogglePanel flips it, and
@@ -185,6 +188,7 @@ func NewViewModel() *ViewModel {
 		Expanded:    mvvm.NewObservableList[string](),
 
 		Guard:          newGuardState(),
+		Diag:           newDiagState(),
 		Tab:            mvvm.NewObservable(TabGraph),
 		PanelOpen:      mvvm.NewObservable(false),
 		Span:           mvvm.NewObservable(SpanWeek),
@@ -293,6 +297,7 @@ func (vm *ViewModel) Apply(s model.Snapshot) {
 		vm.Prefs.Apply(s.Usage.Prefs) // may change the language, which applies the snapshot again
 	}
 	vm.Guard.Data.Set(s.Guardrails)
+	vm.Diag.Budget.Set(s.Budget)
 	// A new Usage value with the same content is not a change: setting it would
 	// rebuild every chart and repaint the Quota tab for nothing.
 	if sig := usageSig(s.Usage); sig != vm.usageSig {
@@ -345,6 +350,7 @@ func (vm *ViewModel) relocalize() {
 	setList(vm.Guard.DecisionOpts, DecisionNames())
 	vm.Guard.onData() // the chips, the notes and the rows are words too
 	vm.Guard.refreshDetail()
+	vm.Diag.relocalize()
 	if vm.have {
 		vm.Apply(vm.snap)
 		vm.onUsage() // the same usage is not a change to Apply, but its notes have new words

@@ -36,7 +36,7 @@ func TestGuardrailsTabIsTheThirdAndShowsItsPage(t *testing.T) {
 	}
 	// A tab past the last is held on the last.
 	s.VM().Tab.Set(9)
-	if s.pages.Visible().Get() != "guardrails" {
+	if s.pages.Visible().Get() != "diagnostics" {
 		t.Fatalf("%q", s.pages.Visible().Get())
 	}
 }

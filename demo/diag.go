@@ -18,12 +18,53 @@ const (
 	GuardUnread
 )
 
+// BudgetMode says what the REST budget pane has to show.
+type BudgetMode int
+
+const (
+	// BudgetNone: the view has not been built yet (nil data).
+	BudgetNone BudgetMode = iota
+	// BudgetRunning: the budget is low and someone is spending it.
+	BudgetRunning
+	// BudgetUnread: no token file and an empty ledger: nothing is claimed.
+	BudgetUnread
+)
+
+// diagBudget is the REST budget pane's data: a core budget under a tenth of its
+// limit with a secondary limit in the last minutes, three spenders and the spend
+// the ledger could not name; or a view that measured nothing.
+func diagBudget(m BudgetMode) *model.Budget {
+	switch m {
+	case BudgetRunning:
+		return &model.Budget{
+			At:   Epoch.Unix(),
+			Cell: model.Cell{State: model.Partial, Reason: "ledger has unreadable lines"},
+			Rows: []model.BudgetRow{
+				{Token: "5f3a91c2", File: ".github-token", Resource: "core", Limit: 5000, Remaining: 380, Reset: Epoch.Add(21 * time.Minute).Unix(),
+					Observed: Epoch.Add(-20 * time.Second).Unix(), Source: "rate_limit", Secondary: Epoch.Add(-3 * time.Minute).Unix()},
+				{Token: "5f3a91c2", File: ".github-token", Resource: "graphql", Limit: 5000, Remaining: 4890, Reset: Epoch.Add(33 * time.Minute).Unix(),
+					Observed: Epoch.Add(-95 * time.Second).Unix(), Source: "headers"},
+			},
+			Spenders: []model.BudgetSpender{
+				{Session: model.ShortID(sessionID(1)), Program: "prwait", Calls: 1240, Units: 1240},
+				{Session: model.ShortID(sessionID(0)), Program: "ghget", Calls: 610, Units: 610},
+				{Program: "ratewait", Calls: 40, Units: 40},
+			},
+			Unattributed: 2100, UnattributedKnown: true, Torn: 2,
+		}
+	case BudgetUnread:
+		return &model.Budget{At: Epoch.Unix(), Cell: model.Cell{State: model.NotMeasured, Reason: "no readable token file; ledger empty"}}
+	}
+	return nil
+}
+
 // DiagOpts picks the diagnostic situation of DiagSnapshot.
 type DiagOpts struct {
 	LabColor, PersonalColor string
 	PersonalAlias           string // "" keeps "Personal"
 	QuotaErr                bool   // the quota API refused: the notes say so
 	Guard                   GuardMode
+	Budget                  BudgetMode
 }
 
 const (
@@ -56,6 +97,7 @@ func DiagSnapshot(o DiagOpts) model.Snapshot {
 	s.Usage = usageFrom(sp)
 	s.Usage.Capacity.AccountWeeks, s.Usage.Capacity.Counted = 0.79, 2
 	s.Guardrails = diagGuardrails(o.Guard)
+	s.Budget = diagBudget(o.Budget)
 
 	// Context pressure: calm, fair, warm, hot and critical are all on screen.
 	s.Sessions[0].Context = 190_000

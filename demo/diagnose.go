@@ -14,9 +14,11 @@ import (
 // view-model, like every scenario.
 
 const (
-	// DiagnoseMin and DiagnoseMax bound the capture's duration: about three minutes.
+	// DiagnoseMin and DiagnoseMax bound the capture's duration: about three minutes
+	// and a half (the sum of the holds was 3m13.5s with the tools step, 3m09.75s
+	// before it, against the former ceiling of 3m10s).
 	DiagnoseMin = 170 * time.Second
-	DiagnoseMax = 190 * time.Second
+	DiagnoseMax = 200 * time.Second
 )
 
 // Language settings of Prefs.LangSel.
@@ -121,6 +123,7 @@ func diagnoseSteps(start int) []Step {
 
 		at(secs(5), "refusals", func(e *Env) { o.Refusals = RefusalBurst; show(e) }),
 		{secs(3), func(e *Env) { e.VM.Diag.RefSel.Set(0) }},
+		at(secs(5), "tools", func(e *Env) { o.Tools = ToolTrouble; show(e) }),
 
 		// Preferences, then the end of the stream.
 		at(secs(4), "dark", tab(ui.TabGraph), setPrefs(2, start)),

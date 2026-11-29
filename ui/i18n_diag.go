@@ -62,6 +62,21 @@ var enDiag = map[string]string{
 	"r.detail":      "%s  %s: %s",
 	"r.noexcerpt":   "(no words kept)",
 	"rd.title":      "Session %s",
+
+	"diag.tools":     "Installed Go tools",
+	"tcol.tool":      "Tool",
+	"tcol.sum":       "Checksum",
+	"tcol.toolchain": "Built with",
+	"tcol.release":   "Release",
+	"tcol.why":       "Why",
+	"t.reading":      "not measured yet: the first pass over the installed tools is running...",
+	"t.older":        " (older)",
+	"t.behind":       "behind %d (%s, latest %s)",
+	"t.counts":       "%s: %d tools, %d verified, %d mismatch, %d unverified, %d with no sum",
+	"t.tc":           "%d that read Go source built by a toolchain older than %s",
+	"t.rel":          "%d behind their latest release",
+	"t.relunread":    "%d whose release could not be compared",
+	"t.rule":         "red: mismatch or unverified; amber: no sum, older toolchain, behind",
 }
 
 var frDiag = map[string]string{
@@ -123,4 +138,19 @@ var frDiag = map[string]string{
 	"r.detail":      "%s  %s : %s",
 	"r.noexcerpt":   "(aucun mot conservé)",
 	"rd.title":      "Session %s",
+
+	"diag.tools":     "Outils Go installés",
+	"tcol.tool":      "Outil",
+	"tcol.sum":       "Somme",
+	"tcol.toolchain": "Compilé avec",
+	"tcol.release":   "Version",
+	"tcol.why":       "Pourquoi",
+	"t.reading":      "non mesuré pour l'instant : la première lecture des outils installés est en cours...",
+	"t.older":        " (ancien)",
+	"t.behind":       "en retard de %d (%s, dernière %s)",
+	"t.counts":       "%s : %d outils, %d vérifiés, %d divergents, %d non confirmés, %d sans somme",
+	"t.tc":           "%d qui lisent du source Go compilés par une chaîne plus ancienne que %s",
+	"t.rel":          "%d en retard sur leur dernière version",
+	"t.relunread":    "%d dont la version n'a pu être comparée",
+	"t.rule":         "rouge : divergent ou non confirmé ; orange : sans somme, chaîne ancienne, en retard",
 }

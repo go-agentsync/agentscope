@@ -16,6 +16,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	budgetConfig = budget.Config{LedgerPath: filepath.Join(dir, "calls.jsonl"), TokenFile: filepath.Join(dir, "none")}
+	toolsBin = func() string { return filepath.Join(dir, "bin") } // absent: nothing scanned, nothing asked
 	code := m.Run()
 	os.RemoveAll(dir)
 	os.Exit(code)

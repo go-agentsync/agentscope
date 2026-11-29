@@ -126,6 +126,39 @@ func diagRefusals(m RefusalMode) *model.Refusals {
 	}
 }
 
+// ToolMode says what the tools pane has to show.
+type ToolMode int
+
+const (
+	// ToolNone: the view has not been built yet (nil data).
+	ToolNone ToolMode = iota
+	// ToolTrouble: one tool unverified, one built from a working tree, one behind.
+	ToolTrouble
+)
+
+// diagTools is the tools pane's data: 61 tools, one the checksum database could not
+// confirm (red), two built from a working tree (amber), one source reader built by
+// an older toolchain and one behind its release (amber).
+func diagTools(m ToolMode) *model.Tools {
+	if m != ToolTrouble {
+		return nil
+	}
+	return &model.Tools{
+		At: Epoch.Unix(), Cell: model.Cell{State: model.Measured}, Dir: "~/.local/bin", Want: "go1.27.4",
+		Verified: 56, Unverified: 1, NoSum: 2, ToolchainBehind: 1, ReleaseBehind: 1,
+		Rows: []model.ToolRow{
+			{Name: "demo-measure", Sum: model.SumUnverified, Why: "1 module(s) not confirmed by sum.golang.org: acme-demo/measure@v0.9.0 (404)",
+				GoVersion: "go1.27.4", Release: model.RelCurrent},
+			{Name: "demo-deadcode", Sum: model.SumVerified, GoVersion: "go1.26.2", ReadsSource: true, ToolchainBehind: true, Release: model.RelCurrent},
+			{Name: "demo-ghnew", Sum: model.SumVerified, GoVersion: "go1.27.4", Release: model.RelBehind, Installed: "v0.11.0", Latest: "v0.13.2", Behind: 3},
+			{Name: "demo-fontcmp", Sum: model.SumNoSum, Why: "main module (devel) has no recorded h1: built from a working tree, nothing published to compare",
+				GoVersion: "go1.27.4", Release: model.RelBuiltLocally},
+			{Name: "demo-texmfwrap", Sum: model.SumNoSum, Why: "main module (devel) has no recorded h1: built from a working tree, nothing published to compare",
+				GoVersion: "go1.27.4", Release: model.RelBuiltLocally},
+		},
+	}
+}
+
 // DiagOpts picks the diagnostic situation of DiagSnapshot.
 type DiagOpts struct {
 	LabColor, PersonalColor string
@@ -135,6 +168,7 @@ type DiagOpts struct {
 	Budget                  BudgetMode
 	Queues                  QueueMode
 	Refusals                RefusalMode
+	Tools                   ToolMode
 }
 
 const (
@@ -170,6 +204,7 @@ func DiagSnapshot(o DiagOpts) model.Snapshot {
 	s.Budget = diagBudget(o.Budget)
 	s.Queues = diagQueues(o.Queues)
 	s.Refusals = diagRefusals(o.Refusals)
+	s.Tools = diagTools(o.Tools)
 
 	// Context pressure: calm, fair, warm, hot and critical are all on screen.
 	s.Sessions[0].Context = 190_000

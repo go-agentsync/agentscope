@@ -19,8 +19,8 @@ func TestSpenderWithoutASessionIsNamed(t *testing.T) {
 func TestDiagnosticsTabTargetsItsTables(t *testing.T) {
 	s := diagScene(t, healthyBudget())
 	got := s.targets()
-	if len(got) < 4 || got[len(got)-4] != s.bTable || got[len(got)-3] != s.sTable || got[len(got)-2] != s.qTable || got[len(got)-1] != s.rTable {
-		t.Fatalf("targets = %d, the last three are not the budget, spender and queue tables", len(got))
+	if len(got) < 5 || got[len(got)-5] != s.bTable || got[len(got)-4] != s.sTable || got[len(got)-3] != s.qTable || got[len(got)-2] != s.rTable || got[len(got)-1] != s.tTable {
+		t.Fatalf("targets = %d, the last five are not the budget, spender, queue, refusals and tools tables", len(got))
 	}
 }
 

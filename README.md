@@ -279,6 +279,20 @@ current week is marked in progress. In the aggregated view the accounts have dif
 reset anchors, so it is aligned on **calendar days** (28 days of tokens per day) and each
 account's resets, one week apart, are its own marker series on the weekly-percentage chart.
 
+### Diagnostics: the REST budget
+
+The fourth tab, **Diagnostics**, starts with the GitHub REST budget: per token
+(shown by a short fingerprint, never its value) and resource, the limit, what
+remains, the reset instant, where the reading came from, and whether a
+secondary limit answered in the last 15 minutes. Below it, who spent the last
+hour (from the call ledger `~/.claude/ghbudget/calls.jsonl`, read up to 1 MiB)
+and the spend no ledger line explains, shown as **unattributed**, never as 0.
+A row is red under 10 % remaining or after a secondary limit. agentscope reads
+and never spends: its only network call is the free `GET /rate_limit`, at most
+once a minute, and none when the ledger already holds a reading younger than a
+minute. A token file or ledger that cannot be read is "not measured" with its
+reason, never a budget of zero.
+
 ### Guardrails
 
 The third tab, **Guardrails**, answers one question: do the fleet's gates work?

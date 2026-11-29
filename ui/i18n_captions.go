@@ -35,6 +35,11 @@ var enCaps = map[string]string{
 	"caption.org.t":     "Folded repositories",
 	"caption.org.b":     "Repositories nobody holds are folded by organisation: + example-labs (3). Enter, or a second click, unfolds it; Escape folds it again.",
 
+	"caption.budget.t":    "GitHub REST budget",
+	"caption.budget.b":    "Diagnostics, first pane: what is left of the REST quota, until when, and who spent the last hour. Core is under a tenth of its limit, so it is red, and a secondary limit answered 3 minutes ago, which the free rate-limit endpoint cannot see. What no recorded call explains stays on its own unattributed line.",
+	"caption.budgetgap.t": "Not measured is not zero",
+	"caption.budgetgap.b": "No token file and an empty call ledger: the pane says not measured and why, shows no number, and nothing in it is green. A budget it could not read is never a budget at 0.",
+
 	"caption.search.t":  "Search",
 	"caption.search.b":  "Typing in the search box dims the graph and narrows the table to the sessions that match. Here: the rate-limit work.",
 	"caption.filters.t": "Filters",
@@ -109,6 +114,11 @@ var frCaps = map[string]string{
 	"caption.anom.b":    "Sans sélection, les détails listent les ANOMALIES : montrées, jamais cachées. Un bail orphelin, un message d'une session inconnue, une ligne illisible. La ligne d'état les compte.",
 	"caption.org.t":     "Dépôts repliés",
 	"caption.org.b":     "Les dépôts que personne ne tient sont repliés par organisation : + example-labs (3). Entrée, ou un second clic, le déplie ; Échap le replie.",
+
+	"caption.budget.t":    "Budget REST de GitHub",
+	"caption.budget.b":    "Diagnostics, premier volet : ce qui reste du quota REST, jusqu'à quand, et qui a dépensé la dernière heure. Core est sous un dixième de sa limite, donc rouge, et une limite secondaire a répondu il y a 3 minutes, ce que le point gratuit rate-limit ne voit pas. Ce qu'aucun appel enregistré n'explique reste sur sa propre ligne non attribué.",
+	"caption.budgetgap.t": "Non mesuré n'est pas zéro",
+	"caption.budgetgap.b": "Pas de fichier de jeton et un journal d'appels vide : le volet dit non mesuré et pourquoi, n'affiche aucun chiffre, et rien n'y est vert. Un budget illisible n'est jamais un budget à 0.",
 
 	"caption.search.t":  "Recherche",
 	"caption.search.b":  "Taper dans la recherche atténue le graphe et réduit le tableau aux sessions qui correspondent. Ici : le travail sur la limitation de débit.",

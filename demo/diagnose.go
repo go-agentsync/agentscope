@@ -77,13 +77,13 @@ func diagnoseSteps(start int) []Step {
 			e.VM.Filters.State.Set(ui.StateActive)
 			e.VM.Filters.Last.Set(2)
 		}),
-		at(secs(6), "clear", func(e *Env) { e.VM.Filters.Clear.Execute() }),
+		at(secs(5), "clear", func(e *Env) { e.VM.Filters.Clear.Execute() }),
 
 		// Quota.
 		at(secs(8), "quota", tab(ui.TabQuota), func(e *Env) { e.VM.Account.Set(0) }),
 		at(secs(8), "near", func(e *Env) { e.VM.Account.Set(1) }),
-		at(secs(6), "span5", func(e *Env) { e.VM.Span.Set(ui.SpanShort) }),
-		at(secs(6), "span4", func(e *Env) { e.VM.Span.Set(ui.SpanWeeks) }),
+		at(secs(5), "span5", func(e *Env) { e.VM.Span.Set(ui.SpanShort) }),
+		at(secs(5), "span4", func(e *Env) { e.VM.Span.Set(ui.SpanWeeks) }),
 		at(secs(6), "kind", func(e *Env) { e.VM.Kind.Set(ui.KindCacheRead) }),
 		at(secs(9), "capacity", func(e *Env) { e.VM.Account.Set(0); e.VM.CapSel.Set(2) }),
 		at(secs(7), "notes", func(e *Env) { o.QuotaErr = true; show(e) }),
@@ -114,11 +114,15 @@ func diagnoseSteps(start int) []Step {
 		at(secs(7), "dec", func(e *Env) { e.VM.Guard.Decision.Set(2); e.VM.Guard.SetSort(ui.GColAfter, true) }),
 		at(secs(7), "unread", func(e *Env) { e.VM.Guard.Decision.Set(0); o.Guard = GuardUnread; show(e) }),
 
+		// The Diagnostics tab: the REST budget, then a view that measured nothing.
+		at(secs(6), "budget", tab(ui.TabDiagnostics), func(e *Env) { o.Budget = BudgetRunning; show(e) }),
+		at(secs(5), "budgetgap", func(e *Env) { o.Budget = BudgetUnread; show(e) }),
+
 		// Preferences, then the end of the stream.
 		at(secs(5), "dark", tab(ui.TabGraph), setPrefs(2, start)),
 		// The language caption describes the selector without using it: the capture
 		// stays in its own language from the first frame to the last.
-		at(secs(6), "lang"),
+		at(secs(5), "lang"),
 		at(secs(5), "lost", func(e *Env) { e.VM.SetConn("lost", "") }),
 		at(secs(7), "ended", func(e *Env) { e.VM.SetConn("ended", "") }),
 	}

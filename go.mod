@@ -4,8 +4,9 @@ go 1.27.4
 
 require (
 	github.com/coder/websocket v1.8.15
-	github.com/go-agentsync/agentsync v0.16.0
+	github.com/go-agentsync/agentsync v0.19.0
 	github.com/go-avkit/avkit v0.20.2
+	github.com/go-gitsafe/gitsafe v0.80.0
 	github.com/go-widgets/mvvm v0.15.0
 	github.com/go-widgets/mvvmtk v0.16.0
 	github.com/go-widgets/painter v0.22.0

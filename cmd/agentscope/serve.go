@@ -8,6 +8,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/go-agentsync/agentscope/budget"
 	"github.com/go-agentsync/agentscope/collect"
 	"github.com/go-agentsync/agentscope/guard"
 	"github.com/go-agentsync/agentscope/quota"
@@ -17,6 +18,10 @@ import (
 	"github.com/go-agentsync/agentscope/wire"
 	"github.com/spf13/cobra"
 )
+
+// budgetConfig is where the REST budget view reads: the default ledger and token
+// file under the user's home. Tests replace it, so that none reads the real ones.
+var budgetConfig = budget.Config{}
 
 // quotaRunner reads the official usage and recurRunner the lessons' recurrences;
 // tests replace them.
@@ -83,7 +88,8 @@ no Go toolchain.`,
 				eng.ShowOrg(o.ClaudeDir)
 			}
 			eng.SetRecur(&guard.Source{Dir: guard.MemoryDir(memDir, o.ClaudeDir), Run: recurRunner})
-			hub := wire.NewHub(usage.Source{Inner: collect.New(o), Eng: eng}, interval, 10*time.Second)
+			budgets := &budget.Runner{Eng: budget.New(budgetConfig)}
+			hub := wire.NewHub(budget.Source{Inner: usage.Source{Inner: collect.New(o), Eng: eng}, Run: budgets}, interval, 10*time.Second)
 			hub.SetRenamer(eng)
 			hub.SetColorer(eng)
 			hub.SetPrefser(eng)
@@ -94,6 +100,7 @@ no Go toolchain.`,
 			}
 			go hub.Run(ctx)
 			go eng.Run(ctx)
+			go budgets.Run(ctx)
 			fmt.Fprintf(cmd.OutOrStdout(), "agentscope %s serving %s (%s); Ctrl-C to stop\n", version(), srv.URL(), source)
 			return srv.Serve(ctx)
 		},

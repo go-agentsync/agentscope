@@ -130,6 +130,10 @@ type Scene struct {
 	gChips    [GuardChipSlots]*toolkit.Chip
 	gNotes    *toolkit.Label
 
+	// The Diagnostics tab: the REST budget table, who spent it, and the note.
+	bTable, sTable *toolkit.Table
+	bNote          *toolkit.Label
+
 	// Rebuilt by layout.
 	overlay *toolkit.Overlay
 	root    *toolkit.VBox
@@ -165,6 +169,7 @@ func NewScene(w, h int) *Scene {
 	s.tabs.AddTab("", nil)
 	s.tabs.AddTab("", nil)
 	s.tabs.AddTab("", nil)
+	s.tabs.AddTab("", nil)
 	s.themeDD = toolkit.NewDropDown(ThemeNames(), 0)
 	s.langDD = toolkit.NewDropDown(LangNames(), 0)
 	s.title = toolkit.NewLabel("agentscope")
@@ -194,6 +199,7 @@ func NewScene(w, h int) *Scene {
 
 	s.buildQuotaWidgets()
 	s.buildGuardWidgets()
+	s.buildDiagWidgets()
 	s.bind()
 	s.applyTheme()
 	s.applyLang()
@@ -207,7 +213,7 @@ func NewScene(w, h int) *Scene {
 func (s *Scene) applyLang() {
 	s.expired.Label = T("hdr.expired")
 	s.toggle.Label().Set(T("hdr.sessions"))
-	for i, k := range []string{"tab.graph", "tab.quota", "tab.guardrails"} {
+	for i, k := range []string{"tab.graph", "tab.quota", "tab.guardrails", "tab.diagnostics"} {
 		s.tabs.Tabs[i].Label = T(k)
 	}
 	for i, n := range SpanNames() {
@@ -405,6 +411,7 @@ func (s *Scene) bind() {
 		}),
 	)
 	s.bindGuard(invalidate)
+	s.bindDiag(invalidate)
 	f := vm.Filters
 	s.unbind = append(s.unbind,
 		mvvmtk.BindSelectedIndex(s.stateDD, f.State, invalidate),
@@ -553,6 +560,7 @@ func (s *Scene) layout() {
 	s.pages.AddPage("graph", s.split)
 	s.pages.AddPage("quota", s.quotaPage())
 	s.pages.AddPage("guardrails", s.guardPage())
+	s.pages.AddPage("diagnostics", s.diagPage())
 
 	s.root = toolkit.NewVBox()
 	s.root.Spacing = px(gap)
@@ -815,7 +823,7 @@ func (s *Scene) quotaPage() toolkit.Widget {
 
 // syncPages shows the page of the tab, and the layout of the span.
 func (s *Scene) syncPages() {
-	pages := []string{"graph", "quota", "guardrails"}
+	pages := []string{"graph", "quota", "guardrails", "diagnostics"}
 	s.pages.SetVisible(pages[min(max(s.vm.Tab.Get(), 0), len(pages)-1)])
 	page := "range"
 	if s.vm.Span.Get() == SpanWeeks {
@@ -970,6 +978,8 @@ func (s *Scene) targets() []toolkit.Widget {
 		return append(t, s.graph)
 	case TabGuardrails:
 		return append(t, s.gDecision, s.gTable, s.gDetail)
+	case TabDiagnostics:
+		return append(t, s.bTable, s.sTable)
 	}
 	t = append(t, s.accountDD, s.capTable, s.renameBtn, s.colorBtn)
 	for _, r := range s.spanRadios {

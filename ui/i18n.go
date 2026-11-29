@@ -258,8 +258,8 @@ var Catalog = toolkit.NewCatalog("en").Add("en", enAll).Add("fr", frAll)
 
 // enAll and frAll are the chrome's tables and the data texts' (i18n_data.go).
 var (
-	enAll = merge(merge(enMsgs, enData), enCaps)
-	frAll = merge(merge(frMsgs, frData), frCaps)
+	enAll = merge(merge(merge(enMsgs, enData), enCaps), enDiag)
+	frAll = merge(merge(merge(frMsgs, frData), frCaps), frDiag)
 )
 
 func merge(a, b map[string]string) map[string]string {

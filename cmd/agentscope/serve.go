@@ -11,6 +11,7 @@ import (
 	"github.com/go-agentsync/agentscope/budget"
 	"github.com/go-agentsync/agentscope/collect"
 	"github.com/go-agentsync/agentscope/guard"
+	"github.com/go-agentsync/agentscope/queues"
 	"github.com/go-agentsync/agentscope/quota"
 	"github.com/go-agentsync/agentscope/serve"
 	"github.com/go-agentsync/agentscope/usage"
@@ -89,7 +90,7 @@ no Go toolchain.`,
 			}
 			eng.SetRecur(&guard.Source{Dir: guard.MemoryDir(memDir, o.ClaudeDir), Run: recurRunner})
 			budgets := &budget.Runner{Eng: budget.New(budgetConfig)}
-			hub := wire.NewHub(budget.Source{Inner: usage.Source{Inner: collect.New(o), Eng: eng}, Run: budgets}, interval, 10*time.Second)
+			hub := wire.NewHub(queues.Source{Inner: budget.Source{Inner: usage.Source{Inner: collect.New(o), Eng: eng}, Run: budgets}, Cfg: queues.Config{ClaudeDir: o.ClaudeDir}}, interval, 10*time.Second)
 			hub.SetRenamer(eng)
 			hub.SetColorer(eng)
 			hub.SetPrefser(eng)

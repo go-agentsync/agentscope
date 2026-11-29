@@ -11,6 +11,8 @@ func (s *Scene) buildDiagWidgets() {
 	s.bTable = toolkit.NewTable(diagBudgetColumns(1), nil)
 	s.sTable = toolkit.NewTable(diagSpendColumns(1), nil)
 	s.bNote = toolkit.NewLabel("")
+	s.qTable = toolkit.NewTable(diagQueueColumns(1), nil)
+	s.qNote = toolkit.NewLabel("")
 }
 
 // bindDiag connects the Diagnostics widgets to the ViewModel.
@@ -20,7 +22,21 @@ func (s *Scene) bindDiag(invalidate func()) {
 		mvvmtk.BindTableRows(s.bTable, d.BudgetRows, BudgetLine.Cells, invalidate),
 		mvvmtk.BindTableRows(s.sTable, d.Spenders, SpendLine.Cells, invalidate),
 		mvvmtk.BindLabel(s.bNote, d.BudgetNote, invalidate),
+		mvvmtk.BindTableRows(s.qTable, d.QueueRows, QueueLine.Cells, invalidate),
+		mvvmtk.BindLabel(s.qNote, d.QueueNote, invalidate),
 	)
+	// The Holder cell takes the row's level: red for a holder idle while someone
+	// waits, amber for a holder that could not be read.
+	s.qTable.CellFill = func(row, col int) (toolkit.RGBA, bool) {
+		if row < 0 || row >= d.QueueRows.Len() || col != QColHolder {
+			return toolkit.RGBA{}, false
+		}
+		band, ok := levelBand(d.QueueRows.At(row).Level)
+		if !ok {
+			return toolkit.RGBA{}, false
+		}
+		return PressureColor(band, s.vm.Dark.Get()), true
+	}
 	// The Left cell takes its colour from the row's level: green only when the
 	// reading is whole, red under a tenth of the limit or after a secondary
 	// limit, and no colour at all for a value that was not measured.
@@ -42,7 +58,9 @@ func (s *Scene) diagPage() toolkit.Widget {
 	page := toolkit.NewVBox()
 	page.Spacing = px(gap)
 	page.AddFlex(card(T("diag.budget"), s.bTable, cardPad), 2)
-	page.AddFlex(card(T("diag.spenders"), s.sTable, cardPad), 3)
+	page.AddFlex(card(T("diag.spenders"), s.sTable, cardPad), 2)
+	page.AddFlex(card(T("diag.leases"), s.qTable, cardPad), 2)
 	page.AddFixed(s.bNote, px(toolkit.StatusbarH))
+	page.AddFixed(s.qNote, px(toolkit.StatusbarH))
 	return page
 }

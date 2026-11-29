@@ -30,6 +30,21 @@ var enDiag = map[string]string{
 	"bd.secondary":    ", secondary limit %s",
 	"bd.nosession":    "no session",
 	"bd.unattributed": "unattributed",
+
+	"diag.leases":   "Lease queues",
+	"qcol.resource": "Resource",
+	"qcol.holder":   "Holder",
+	"qcol.expires":  "Until",
+	"qcol.waiting":  "Waiting, in order",
+	"q.reading":     "reading the lease queues...",
+	"q.ok":          "read from agentsync's lock directory; a holder idle while others wait is red",
+	"q.none":        "none yet: agentsync's lock directory does not exist",
+	"q.empty":       "no one is waiting for anything",
+	"q.unread":      "%d queue file(s) unreadable",
+	"q.free":        "free",
+	"q.unknown":     "unknown",
+	"q.idle":        " (idle)",
+	"q.waiter":      "%d %s (%s)",
 }
 
 var frDiag = map[string]string{
@@ -59,4 +74,19 @@ var frDiag = map[string]string{
 	"bd.secondary":    ", limite secondaire %s",
 	"bd.nosession":    "hors session",
 	"bd.unattributed": "non attribué",
+
+	"diag.leases":   "Files d'attente des baux",
+	"qcol.resource": "Ressource",
+	"qcol.holder":   "Détenteur",
+	"qcol.expires":  "Jusqu'à",
+	"qcol.waiting":  "En attente, dans l'ordre",
+	"q.reading":     "lecture des files d'attente...",
+	"q.ok":          "lu dans le répertoire de verrous d'agentsync ; un détenteur inactif pendant que d'autres attendent est rouge",
+	"q.none":        "aucune pour l'instant : le répertoire de verrous d'agentsync n'existe pas",
+	"q.empty":       "personne n'attend rien",
+	"q.unread":      "%d fichier(s) de file illisible(s)",
+	"q.free":        "libre",
+	"q.unknown":     "inconnu",
+	"q.idle":        " (inactif)",
+	"q.waiter":      "%d %s (%s)",
 }

@@ -39,6 +39,8 @@ var enCaps = map[string]string{
 	"caption.budget.b":    "Diagnostics, first pane: what is left of the REST quota, until when, and who spent the last hour. Core is under a tenth of its limit, so it is red, and a secondary limit answered 3 minutes ago, which the free rate-limit endpoint cannot see. What no recorded call explains stays on its own unattributed line.",
 	"caption.budgetgap.t": "Not measured is not zero",
 	"caption.budgetgap.b": "No token file and an empty call ledger: the pane says not measured and why, shows no number, and nothing in it is green. A budget it could not read is never a budget at 0.",
+	"caption.queue.t":     "Lease queues",
+	"caption.queue.b":     "Diagnostics, third pane: who waits for which repository, behind whom. The holder of docs-site has done nothing for hours while two sessions wait, so its cell is red. A queue file that could not be read is counted under the table, never hidden.",
 
 	"caption.search.t":  "Search",
 	"caption.search.b":  "Typing in the search box dims the graph and narrows the table to the sessions that match. Here: the rate-limit work.",
@@ -119,6 +121,8 @@ var frCaps = map[string]string{
 	"caption.budget.b":    "Diagnostics, premier volet : ce qui reste du quota REST, jusqu'à quand, et qui a dépensé la dernière heure. Core est sous un dixième de sa limite, donc rouge, et une limite secondaire a répondu il y a 3 minutes, ce que le point gratuit rate-limit ne voit pas. Ce qu'aucun appel enregistré n'explique reste sur sa propre ligne non attribué.",
 	"caption.budgetgap.t": "Non mesuré n'est pas zéro",
 	"caption.budgetgap.b": "Pas de fichier de jeton et un journal d'appels vide : le volet dit non mesuré et pourquoi, n'affiche aucun chiffre, et rien n'y est vert. Un budget illisible n'est jamais un budget à 0.",
+	"caption.queue.t":     "Files d'attente des baux",
+	"caption.queue.b":     "Diagnostics, troisième volet : qui attend quel dépôt, derrière qui. Le détenteur de docs-site ne fait plus rien depuis des heures alors que deux sessions attendent, donc sa cellule est rouge. Un fichier de file illisible est compté sous le tableau, jamais caché.",
 
 	"caption.search.t":  "Recherche",
 	"caption.search.b":  "Taper dans la recherche atténue le graphe et réduit le tableau aux sessions qui correspondent. Ici : le travail sur la limitation de débit.",

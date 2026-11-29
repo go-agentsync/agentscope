@@ -293,6 +293,18 @@ once a minute, and none when the ledger already holds a reading younger than a
 minute. A token file or ledger that cannot be read is "not measured" with its
 reason, never a budget of zero.
 
+#### Lease queues
+
+Under the spenders, one row per resource that has a line: the holder of its lease
+(a short session id, with the time its lease ends) and the sessions waiting
+behind it, in order, with how long each has waited. It reads agentsync's lock
+directory (`~/.claude/agentsync/locks`) through agentsync's own `ReadLines`, and
+never writes a queue or calls `claim`. A holder that has done nothing for the
+idle limit (15 minutes) while someone waits is red. A lock directory that does not
+exist yet reads "none yet"; one that cannot be listed is "not measured" with its
+reason, never "no one waits"; queue files that cannot be read are counted under the
+table whenever there is one.
+
 ### Guardrails
 
 The third tab, **Guardrails**, answers one question: do the fleet's gates work?

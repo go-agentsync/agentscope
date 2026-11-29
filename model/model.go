@@ -34,6 +34,8 @@ type Snapshot struct {
 	Guardrails *Guardrails `json:"guardrails,omitempty"`
 	// Budget is the Diagnostics tab's REST budget view; nil until it was read.
 	Budget *Budget `json:"budget,omitempty"`
+	// Queues is the Diagnostics tab's lease queue view; nil until it was read.
+	Queues *Queues `json:"queues,omitempty"`
 	// ContextWindow is the size, in tokens, at which Claude Code compacts a
 	// context: what a session's Context is measured against.
 	ContextWindow int64 `json:"contextWindow,omitempty"`

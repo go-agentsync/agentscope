@@ -82,4 +82,10 @@ func TestDiagnoseExtendsTheDemoWithoutLeakingTheDefault(t *testing.T) {
 	if u := DiagSnapshot(DiagOpts{QuotaErr: true, PersonalAlias: "X"}).Usage; u.QuotaErr == "" || u.Accounts[1].Alias != "X" {
 		t.Errorf("quota error / alias not applied: %+v", u)
 	}
+	if DiagSnapshot(DiagOpts{Queues: QueueNone}).Queues != nil {
+		t.Error("QueueNone must carry no queues")
+	}
+	if q := DiagSnapshot(DiagOpts{Queues: QueueWaiting}).Queues; q == nil || len(q.Rows) != 2 || q.Unread != 1 {
+		t.Errorf("waiting: %+v", q)
+	}
 }

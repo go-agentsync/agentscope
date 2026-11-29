@@ -58,6 +58,39 @@ func diagBudget(m BudgetMode) *model.Budget {
 	return nil
 }
 
+// QueueMode says what the lease queue pane has to show.
+type QueueMode int
+
+const (
+	// QueueNone: the view has not been built yet (nil data).
+	QueueNone QueueMode = iota
+	// QueueWaiting: sessions wait behind an idle holder and a queue file is torn.
+	QueueWaiting
+)
+
+// diagQueues is the lease queue pane's data: two sessions wait for the
+// repository session 3 still holds while idle, one waits behind a busy holder,
+// and one queue file could not be read.
+func diagQueues(m QueueMode) *model.Queues {
+	if m != QueueWaiting {
+		return nil
+	}
+	return &model.Queues{
+		At:     Epoch.Unix(),
+		Cell:   model.Cell{State: model.Partial, Reason: "1 queue file(s) unreadable"},
+		Unread: 1,
+		Rows: []model.QueueRow{
+			{Resource: "acme-demo/billing", Holder: sessionID(5), HolderKnown: true, Expires: Epoch.Add(10 * time.Minute).Unix(),
+				Waiters: []model.QueueWaiter{{Session: sessionID(4), Since: Epoch.Add(-4 * time.Minute).Unix(), Position: 1}}},
+			{Resource: "example-labs/docs-site", Holder: sessionID(3), HolderKnown: true, Expires: Epoch.Add(25 * time.Minute).Unix(), Idle: true,
+				Waiters: []model.QueueWaiter{
+					{Session: sessionID(1), Since: Epoch.Add(-12 * time.Minute).Unix(), Position: 1},
+					{Session: sessionID(2), Since: Epoch.Add(-7 * time.Minute).Unix(), Position: 2},
+				}},
+		},
+	}
+}
+
 // DiagOpts picks the diagnostic situation of DiagSnapshot.
 type DiagOpts struct {
 	LabColor, PersonalColor string
@@ -65,6 +98,7 @@ type DiagOpts struct {
 	QuotaErr                bool   // the quota API refused: the notes say so
 	Guard                   GuardMode
 	Budget                  BudgetMode
+	Queues                  QueueMode
 }
 
 const (
@@ -98,6 +132,7 @@ func DiagSnapshot(o DiagOpts) model.Snapshot {
 	s.Usage.Capacity.AccountWeeks, s.Usage.Capacity.Counted = 0.79, 2
 	s.Guardrails = diagGuardrails(o.Guard)
 	s.Budget = diagBudget(o.Budget)
+	s.Queues = diagQueues(o.Queues)
 
 	// Context pressure: calm, fair, warm, hot and critical are all on screen.
 	s.Sessions[0].Context = 190_000

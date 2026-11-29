@@ -77,17 +77,17 @@ func diagnoseSteps(start int) []Step {
 			e.VM.Filters.State.Set(ui.StateActive)
 			e.VM.Filters.Last.Set(2)
 		}),
-		at(secs(5), "clear", func(e *Env) { e.VM.Filters.Clear.Execute() }),
+		at(secs(4), "clear", func(e *Env) { e.VM.Filters.Clear.Execute() }),
 
 		// Quota.
 		at(secs(8), "quota", tab(ui.TabQuota), func(e *Env) { e.VM.Account.Set(0) }),
 		at(secs(8), "near", func(e *Env) { e.VM.Account.Set(1) }),
-		at(secs(5), "span5", func(e *Env) { e.VM.Span.Set(ui.SpanShort) }),
-		at(secs(5), "span4", func(e *Env) { e.VM.Span.Set(ui.SpanWeeks) }),
+		at(secs(4), "span5", func(e *Env) { e.VM.Span.Set(ui.SpanShort) }),
+		at(secs(4), "span4", func(e *Env) { e.VM.Span.Set(ui.SpanWeeks) }),
 		at(secs(6), "kind", func(e *Env) { e.VM.Kind.Set(ui.KindCacheRead) }),
 		at(secs(9), "capacity", func(e *Env) { e.VM.Account.Set(0); e.VM.CapSel.Set(2) }),
 		at(secs(7), "notes", func(e *Env) { o.QuotaErr = true; show(e) }),
-		at(secs(5), "rename", func(e *Env) { e.VM.CapSel.Set(1); e.VM.Rename.Begin.Execute() }),
+		at(secs(4), "rename", func(e *Env) { e.VM.CapSel.Set(1); e.VM.Rename.Begin.Execute() }),
 		{secs(3), func(e *Env) { e.VM.Rename.Text.Set("Side project") }},
 		{secs(3), func(e *Env) {
 			e.VM.Rename.Send = func(_, name string) {
@@ -97,7 +97,7 @@ func diagnoseSteps(start int) []Step {
 			}
 			e.VM.Rename.Confirm.Execute()
 		}},
-		at(secs(5), "colour", func(e *Env) { e.VM.CapSel.Set(0); e.VM.Color.Begin.Execute() }),
+		at(secs(4), "colour", func(e *Env) { e.VM.CapSel.Set(0); e.VM.Color.Begin.Execute() }),
 		{secs(3), func(e *Env) { e.VM.Color.Pick.Set(ui.PickRGB(0xD5, 0x5E, 0x00)) }},
 		{secs(3), func(e *Env) {
 			e.VM.Color.Send = func(_, c string) {
@@ -117,6 +117,7 @@ func diagnoseSteps(start int) []Step {
 		// The Diagnostics tab: the REST budget, then a view that measured nothing.
 		at(secs(6), "budget", tab(ui.TabDiagnostics), func(e *Env) { o.Budget = BudgetRunning; show(e) }),
 		at(secs(5), "budgetgap", func(e *Env) { o.Budget = BudgetUnread; show(e) }),
+		at(secs(5), "queue", func(e *Env) { o.Queues = QueueWaiting; show(e) }),
 
 		// Preferences, then the end of the stream.
 		at(secs(5), "dark", tab(ui.TabGraph), setPrefs(2, start)),

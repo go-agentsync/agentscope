@@ -119,6 +119,11 @@ type DiagState struct {
 	Spenders   *mvvm.ObservableList[SpendLine]
 	// BudgetNote says what the budget pane could not measure.
 	BudgetNote *mvvm.Observable[string]
+
+	// The lease queue pane (see diag_queues.go).
+	Queues    *mvvm.Observable[*model.Queues]
+	QueueRows *mvvm.ObservableList[QueueLine]
+	QueueNote *mvvm.Observable[string]
 }
 
 func newDiagState() *DiagState {
@@ -127,8 +132,12 @@ func newDiagState() *DiagState {
 		BudgetRows: mvvm.NewObservableList[BudgetLine](),
 		Spenders:   mvvm.NewObservableList[SpendLine](),
 		BudgetNote: mvvm.NewObservable(T("bd.reading")),
+		Queues:     mvvm.NewObservable[*model.Queues](nil),
+		QueueRows:  mvvm.NewObservableList[QueueLine](),
+		QueueNote:  mvvm.NewObservable(T("q.reading")),
 	}
 	d.Budget.SubscribeChanged(d.onBudget)
+	d.Queues.SubscribeChanged(d.onQueues)
 	return d
 }
 
@@ -150,7 +159,7 @@ func (d *DiagState) onBudget() {
 }
 
 // relocalize says every text of the tab again in the language now in force.
-func (d *DiagState) relocalize() { d.onBudget() }
+func (d *DiagState) relocalize() { d.onBudget(); d.onQueues() }
 
 // levelBand maps a cell's level to the pressure band that colours it; grey (not
 // measured) has none and is left uncoloured.

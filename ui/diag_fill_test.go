@@ -15,6 +15,15 @@ func TestSpenderWithoutASessionIsNamed(t *testing.T) {
 	}
 }
 
+// On the Diagnostics tab the two tables take the clicks, after the header's.
+func TestDiagnosticsTabTargetsItsTables(t *testing.T) {
+	s := diagScene(t, healthyBudget())
+	got := s.targets()
+	if len(got) < 2 || got[len(got)-2] != s.bTable || got[len(got)-1] != s.sTable {
+		t.Fatalf("targets = %d, the last two are not the budget and spender tables", len(got))
+	}
+}
+
 // Only the Left cell of an existing, measured row is coloured; out-of-range
 // rows, other columns and a value that was not measured get no colour.
 func TestBudgetCellFillOnlyColoursTheLeftCellOfAMeasuredRow(t *testing.T) {

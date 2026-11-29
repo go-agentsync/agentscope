@@ -10,7 +10,7 @@ require (
 	github.com/go-widgets/mvvmtk v0.16.0
 	github.com/go-widgets/painter v0.22.0
 	github.com/go-widgets/svg v0.11.0
-	github.com/go-widgets/toolkit v0.409.0
+	github.com/go-widgets/toolkit v0.418.0
 	github.com/grpc-transports/websocket v0.2.0
 	github.com/spf13/cobra v1.10.2
 	github.com/thesyncim/govpx v0.5.2

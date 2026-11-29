@@ -34,11 +34,17 @@ func Render(name string, o Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The ui and the toolkit's chart grid format times with time.Local, which a
-	// live window wants; capture.Run pins it to the zone for the length of the
-	// run, the construction of the scene included.
+	// The ui formats times with time.Local, which a live window wants;
+	// capture.Run pins it to the zone for the length of the run, the
+	// construction of the scene included. The charts take the zone as a field
+	// of their own, so their axes do not hang on that pin.
+	zone := o.Zone
+	if zone == nil {
+		zone = time.UTC
+	}
 	setup := func() (capture.Scene, *Env) {
 		scene := ui.NewScene(w, h)
+		scene.SetZone(zone)
 		return scene, &Env{Scene: scene, VM: scene.VM()}
 	}
 	r, err := capture.Run(setup, captureSteps(sc.Steps()), capture.Options{W: w, H: h, Title: sc.Title, Zone: o.Zone},

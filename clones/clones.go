@@ -22,11 +22,17 @@ import (
 
 // RefreshEvery is how often Run scans again. A tracked file edited in a clean
 // clone touches none of the files the cache keys on, so the cache's MaxAge is what
-// lets it turn dirty: the two are chosen together.
-const RefreshEvery = time.Minute
+// lets it turn dirty: the two are chosen together. Measured on the real workspace
+// (13737 repositories and worktrees): a cold pass took 456 s at a load of about 70,
+// so a period of a minute would keep git running without a pause; ten minutes
+// leaves room.
+const RefreshEvery = 10 * time.Minute
 
-// CacheAge is the longest a clone's judgement is reused: two scans.
-const CacheAge = 2*RefreshEvery + 30*time.Second
+// CacheAge is the longest a clone's judgement is reused. It must exceed a pass
+// (else the cache never answers: the entries of a pass are all older than the age
+// when the next one reaches them), so a change to a tracked file of a clean clone
+// is seen within this time.
+const CacheAge = 15 * time.Minute
 
 // RepoTimeout bounds the git work on one repository.
 const RepoTimeout = 10 * time.Second

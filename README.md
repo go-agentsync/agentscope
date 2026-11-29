@@ -353,8 +353,12 @@ timeout, a link that escapes the root, a failed read, the repository cap reached
 never better than amber and says why; a root that cannot be scanned is "not measured".
 Only the clones that are not green are listed (at most 200, the rest counted);
 the counts of all of them are under the table. The scan runs in one background
-goroutine every minute, four repositories at a time, never in the UI; the cache
-of clonestate answers for a repository whose HEAD, index and refs did not change.
+goroutine every ten minutes, four repositories at a time, never in the UI; the cache
+of clonestate answers (for up to fifteen minutes) for a repository whose HEAD, index
+and refs did not change, so a tracked file edited in a clean clone shows up within
+that time. On the author's workspace (13,737 repositories and worktrees) a cold pass
+took 456 s at a machine load of about 70 and allocated 2.1 GB in 10.25 million
+allocations (0.15 MB per repository); the pane says so while it waits.
 Before the first pass the pane says "not measured", never "none".
 
 ### Guardrails

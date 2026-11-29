@@ -22,6 +22,8 @@ github.com/go-avkit/avkit v0.20.2 h1:XnfBjHP1skvcrCxd6ERJsy2CXbiTDDPSWmmQkaaluIc
 github.com/go-avkit/avkit v0.20.2/go.mod h1:MujBLm0iQjb5ZCiuvrwbnyay19j3aX03dcGAenO0oJE=
 github.com/go-crdt/crdt v0.59.0 h1:2gp9+qVo6zN4Y5A6fUKkHufZjJGUJQZ2R4xecDrO0xQ=
 github.com/go-crdt/crdt v0.59.0/go.mod h1:kHlReXEoryOyNeoSZv7GizHHuSZ+DmVi2AuGIRb0jNc=
+github.com/go-fleettools/staletools v0.7.0 h1:HykFTTBtL8T3M+RQm+fubhWwPpHjoN7NzFW/QqWw/Iw=
+github.com/go-fleettools/staletools v0.7.0/go.mod h1:OUS75XdWJOZ7iICkL9lVukRes7DMyeZx6NKgQr46zPY=
 github.com/go-gfx/gfx v0.42.0 h1:6z6RlJTJrfcnJTzd/T2yZ+fAKcs6356GYq9xw1YC0hg=
 github.com/go-gfx/gfx v0.42.0/go.mod h1:nSDWko+TjrKBWz0uu4rPWLjKcv2q2kgHOEMao6fzPKU=
 github.com/go-gitsafe/gitsafe v0.80.0 h1:qfRDKsp3/mAfuowI+MqH6Ex9mfk2KLq3wOI/Y5XSIAM=
@@ -86,6 +88,8 @@ github.com/ulikunitz/xz v0.5.8/go.mod h1:nbz6k7qbPmH4IRqmfOplQw/tblSgqTqBwxkY0oW
 go.yaml.in/yaml/v3 v3.0.4/go.mod h1:DhzuOOF2ATzADvBadXxruRBLzYTpT36CKvDb3+aBEFg=
 golang.org/x/image v0.48.0 h1:1AvuPcuoOTJpA7s4VZ5umrb90T3So0rkB/bSGmxkxik=
 golang.org/x/image v0.48.0/go.mod h1:mmtg64iqJKGqEgy+r13dfybl85tmxUd2lMnmaiSdWYY=
+golang.org/x/mod v0.43.0 h1:MFuq5J6s35W9D3IjkwyWc9vHh0nENOrt5K8Iof4ofmg=
+golang.org/x/mod v0.43.0/go.mod h1:4ec1JnuyBz5+FIVhg86UsA39YG8BpnrZdJYSNHmGzHY=
 golang.org/x/net v0.62.0 h1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=
 golang.org/x/net v0.62.0/go.mod h1:WgDCOTH8iwtB66T4/GfI94AHo/hhdb7Hah9NDseQfiI=
 golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=

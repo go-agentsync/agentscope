@@ -18,6 +18,8 @@ func (s *Scene) buildDiagWidgets() {
 	s.rTable.MultiSelect = true
 	s.rNote = toolkit.NewLabel("")
 	s.rDetail = toolkit.NewWrapList(nil)
+	s.tTable = toolkit.NewTable(diagToolColumns(1), nil)
+	s.tNote = toolkit.NewLabel("")
 }
 
 // bindDiag connects the Diagnostics widgets to the ViewModel.
@@ -33,7 +35,21 @@ func (s *Scene) bindDiag(invalidate func()) {
 		mvvmtk.BindTableSelection(s.rTable, d.RefSel, invalidate),
 		bindWrapList(s.rDetail, d.RefDetail, invalidate),
 		mvvmtk.BindLabel(s.rNote, d.RefusalNote, invalidate),
+		mvvmtk.BindTableRows(s.tTable, d.ToolRows, ToolLine.Cells, invalidate),
+		mvvmtk.BindLabel(s.tNote, d.ToolNote, invalidate),
 	)
+	// The Checksum cell takes the row's level: red for a MISMATCH or an UNVERIFIED
+	// tool, amber for one with no sum, a tool behind or built by an older toolchain.
+	s.tTable.CellFill = func(row, col int) (toolkit.RGBA, bool) {
+		if row < 0 || row >= d.ToolRows.Len() || col != TColSum {
+			return toolkit.RGBA{}, false
+		}
+		band, ok := levelBand(d.ToolRows.At(row).Level)
+		if !ok {
+			return toolkit.RGBA{}, false
+		}
+		return PressureColor(band, s.vm.Dark.Get()), true
+	}
 	// The Alarm cell takes the row's level: red for a burst or a stuck session.
 	s.rTable.CellFill = func(row, col int) (toolkit.RGBA, bool) {
 		if row < 0 || row >= d.RefusalRows.Len() || col != RColWhy {
@@ -85,8 +101,10 @@ func (s *Scene) diagPage() toolkit.Widget {
 	refs.AddFlex(s.rTable, 3)
 	refs.AddFlex(s.rDetail, 2)
 	page.AddFlex(card(T("diag.refusals"), refs, cardPad), 2)
+	page.AddFlex(card(T("diag.tools"), s.tTable, cardPad), 2)
 	page.AddFixed(s.bNote, px(toolkit.StatusbarH))
 	page.AddFixed(s.qNote, px(toolkit.StatusbarH))
 	page.AddFixed(s.rNote, px(toolkit.StatusbarH))
+	page.AddFixed(s.tNote, px(toolkit.StatusbarH))
 	return page
 }

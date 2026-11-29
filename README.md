@@ -321,6 +321,25 @@ that program's own denial log (`<config dir>/fleettools/replystamp/denials.jsonl
 disagreement is written under the table, never averaged. The first start after this
 version rebuilds the transcript cache (its format changed to remember sessions).
 
+#### Tools
+
+The fifth pane, "Tools (`~/.local/bin`)", judges the Go programs installed there, with
+go-fleettools/staletools used as a library (never as a program). Two questions per tool.
+Does sum.golang.org confirm the module it was built from (`sumverify`: VERIFIED,
+MISMATCH, UNVERIFIED, NOSUM, NOTGO)? And is it behind, on the toolchain it was built
+with (only a tool that reads Go source matters there, and only when older than the
+toolchain agentscope itself runs on) or on its latest release (`staleness`, from the
+module proxy)? **Red**: any MISMATCH or UNVERIFIED (a file that cannot be read is
+UNVERIFIED, never green). **Amber**: NOSUM (built from a working tree, nothing to
+confirm; the count is written under the table), a toolchain older than the current
+one, a release behind. Only the tools that are not green are listed; the counts of all
+of them are under the table. The proxy and the checksum database are reached by one
+background goroutine every five minutes, never by the UI; a tool whose file did not
+change since a final verdict (VERIFIED, NOSUM, NOTGO) is not hashed again, whereas an
+UNVERIFIED or MISMATCH one is asked again at each pass. Before the first pass the pane
+says "not measured", never "none"; a directory that cannot be scanned is "not measured"
+with its reason (without the path).
+
 ### Guardrails
 
 The third tab, **Guardrails**, answers one question: do the fleet's gates work?
@@ -611,8 +630,8 @@ takes no room. `--scenario diagnose` is in English from its first frame to its l
 the language setting off the view-model at record time), `--scenario diagnose-fr`
 is its French twin. The data is invented (`DiagSnapshot`:
 the demo snapshot plus a near-full account, a leaking gate and so on); the
-holds add up to 3 min 3.75 s (a test keeps them within 170 to 190 s), 37 frames,
-916 KB raw and 144 KB gzipped, and the WebM is 1.2 MB.
+holds add up to 3 min 13.5 s (a test keeps them within 170 to 200 s; the tools step
+added 3.75 s to the former 3 min 9.75 s).
 
 **The SVG fills its container.** Its root carries a `viewBox` and no `width` or
 `height`, so it scales to the page or the `<img>` that holds it.

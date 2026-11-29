@@ -95,4 +95,11 @@ func TestDiagnoseExtendsTheDemoWithoutLeakingTheDefault(t *testing.T) {
 	if r := DiagSnapshot(DiagOpts{Refusals: RefusalBurst}).Refusals; r == nil || len(r.Rows) != 2 || r.Rows[0].Level() != model.LevelRed || r.Rows[1].Level() != model.LevelGreen || r.Check.Disagree() {
 		t.Errorf("burst: %+v", r)
 	}
+	if DiagSnapshot(DiagOpts{Tools: ToolNone}).Tools != nil {
+		t.Error("ToolNone must carry no tools")
+	}
+	if v := DiagSnapshot(DiagOpts{Tools: ToolTrouble}).Tools; v == nil || len(v.Rows) != 5 || v.Level() != model.LevelRed ||
+		v.Rows[0].Level() != model.LevelRed || v.Rows[1].Level() != model.LevelAmber || v.NoSum != 2 {
+		t.Errorf("trouble: %+v", v)
+	}
 }

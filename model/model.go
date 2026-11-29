@@ -39,6 +39,9 @@ type Snapshot struct {
 	// Refusals is the Diagnostics tab's refusals view: the gates' refusals per
 	// session in the last two hours; nil until the engine built it.
 	Refusals *Refusals `json:"refusals,omitempty"`
+	// Tools is the Diagnostics tab's tools view: the Go programs installed in
+	// ~/.local/bin; nil until the first pass ended.
+	Tools *Tools `json:"tools,omitempty"`
 	// ContextWindow is the size, in tokens, at which Claude Code compacts a
 	// context: what a session's Context is measured against.
 	ContextWindow int64 `json:"contextWindow,omitempty"`

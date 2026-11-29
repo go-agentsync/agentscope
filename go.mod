@@ -6,6 +6,7 @@ require (
 	github.com/coder/websocket v1.8.15
 	github.com/go-agentsync/agentsync v0.19.0
 	github.com/go-avkit/avkit v0.20.2
+	github.com/go-fleettools/staletools v0.7.0
 	github.com/go-gitsafe/gitsafe v0.80.0
 	github.com/go-widgets/mvvm v0.15.0
 	github.com/go-widgets/mvvmtk v0.16.0
@@ -39,6 +40,7 @@ require (
 	github.com/go-widgets/vcs v0.1.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/spf13/pflag v1.0.9 // indirect
+	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/net v0.62.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.43.0 // indirect

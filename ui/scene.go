@@ -138,6 +138,8 @@ type Scene struct {
 	rTable         *toolkit.Table // the refusals per session
 	rNote          *toolkit.Label
 	rDetail        *toolkit.WrapList // the selected row's excerpts
+	tTable         *toolkit.Table    // the installed tools that are not green
+	tNote          *toolkit.Label
 
 	// Rebuilt by layout.
 	overlay *toolkit.Overlay
@@ -984,7 +986,7 @@ func (s *Scene) targets() []toolkit.Widget {
 	case TabGuardrails:
 		return append(t, s.gDecision, s.gTable, s.gDetail)
 	case TabDiagnostics:
-		return append(t, s.bTable, s.sTable, s.qTable, s.rTable)
+		return append(t, s.bTable, s.sTable, s.qTable, s.rTable, s.tTable)
 	}
 	t = append(t, s.accountDD, s.capTable, s.renameBtn, s.colorBtn)
 	for _, r := range s.spanRadios {

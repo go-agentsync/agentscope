@@ -14,6 +14,7 @@ import (
 	"github.com/go-agentsync/agentscope/queues"
 	"github.com/go-agentsync/agentscope/quota"
 	"github.com/go-agentsync/agentscope/serve"
+	"github.com/go-agentsync/agentscope/tools"
 	"github.com/go-agentsync/agentscope/usage"
 	"github.com/go-agentsync/agentscope/webui"
 	"github.com/go-agentsync/agentscope/wire"
@@ -23,6 +24,21 @@ import (
 // budgetConfig is where the REST budget view reads: the default ledger and token
 // file under the user's home. Tests replace it, so that none reads the real ones.
 var budgetConfig = budget.Config{}
+
+// toolsBin is the directory the tools view judges: ~/.local/bin. Tests replace it,
+// so that none scans the real one or reaches the proxy or the checksum database.
+var toolsBin = defaultToolsBin
+
+func defaultToolsBin() string { return homeBin(os.UserHomeDir) }
+
+// homeBin is ~/.local/bin, or a directory that does not exist when there is no home.
+func homeBin(home func() (string, error)) string {
+	h, err := home()
+	if err != nil {
+		return filepath.Join(os.TempDir(), "agentscope-no-home")
+	}
+	return filepath.Join(h, ".local", "bin")
+}
 
 // quotaRunner reads the official usage and recurRunner the lessons' recurrences;
 // tests replace them.
@@ -90,7 +106,9 @@ no Go toolchain.`,
 			}
 			eng.SetRecur(&guard.Source{Dir: guard.MemoryDir(memDir, o.ClaudeDir), Run: recurRunner})
 			budgets := &budget.Runner{Eng: budget.New(budgetConfig)}
-			hub := wire.NewHub(queues.Source{Inner: budget.Source{Inner: usage.Source{Inner: collect.New(o), Eng: eng}, Run: budgets}, Cfg: queues.Config{ClaudeDir: o.ClaudeDir}}, interval, 10*time.Second)
+			toolRun := &tools.Runner{Eng: tools.New(toolsBin(), "~/.local/bin", filepath.Join(ucache, "tools"))}
+			inner := tools.Source{Inner: budget.Source{Inner: usage.Source{Inner: collect.New(o), Eng: eng}, Run: budgets}, Run: toolRun}
+			hub := wire.NewHub(queues.Source{Inner: inner, Cfg: queues.Config{ClaudeDir: o.ClaudeDir}}, interval, 10*time.Second)
 			hub.SetRenamer(eng)
 			hub.SetColorer(eng)
 			hub.SetPrefser(eng)
@@ -102,6 +120,7 @@ no Go toolchain.`,
 			go hub.Run(ctx)
 			go eng.Run(ctx)
 			go budgets.Run(ctx)
+			go toolRun.Run(ctx)
 			fmt.Fprintf(cmd.OutOrStdout(), "agentscope %s serving %s (%s); Ctrl-C to stop\n", version(), srv.URL(), source)
 			return srv.Serve(ctx)
 		},

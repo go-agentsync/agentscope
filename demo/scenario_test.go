@@ -36,53 +36,6 @@ func TestLookupNamesTheValidScenarios(t *testing.T) {
 	}
 }
 
-func TestParseSize(t *testing.T) {
-	for _, c := range []struct {
-		in   string
-		w, h int
-		ok   bool
-	}{
-		{"1280x720", 1280, 720, true},
-		{"320x320", 320, 320, true},
-		{"4096x4096", 4096, 4096, true},
-		{"319x720", 0, 0, false},
-		{"1280x319", 0, 0, false},
-		{"4097x720", 0, 0, false},
-		{"1280x4097", 0, 0, false},
-		{"1280", 0, 0, false},
-		{"", 0, 0, false},
-		{"axb", 0, 0, false},
-		{"1280xb", 0, 0, false},
-		{"-1280x720", 0, 0, false},
-		{"1280x720x3", 0, 0, false},
-		{"99999999999999999999x720", 0, 0, false},
-		{strings.Repeat("9", 200) + "x" + strings.Repeat("9", 200), 0, 0, false},
-	} {
-		w, h, err := ParseSize(c.in)
-		if (err == nil) != c.ok || w != c.w || h != c.h {
-			t.Errorf("ParseSize(%.30q) = %d, %d, %v", c.in, w, h, err)
-		}
-	}
-}
-
-func FuzzParseSize(f *testing.F) {
-	for _, s := range []string{"1280x720", "", "x", "320x4096", "-1x-1", "1e3x1e3", "０x０"} {
-		f.Add(s)
-	}
-	f.Fuzz(func(t *testing.T, s string) {
-		w, h, err := ParseSize(s)
-		if err != nil {
-			if w != 0 || h != 0 {
-				t.Fatalf("error with a size: %d %d", w, h)
-			}
-			return
-		}
-		if w < MinSize || w > MaxSize || h < MinSize || h > MaxSize {
-			t.Fatalf("%q gave %dx%d, outside the bounds", s, w, h)
-		}
-	})
-}
-
 func FuzzLookup(f *testing.F) {
 	for _, s := range []string{"overview", "", "../../etc/passwd", "colors\x00", "θ"} {
 		f.Add(s)

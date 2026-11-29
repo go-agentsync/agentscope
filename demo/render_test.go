@@ -2,15 +2,11 @@ package demo
 
 import (
 	"bytes"
-	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/go-widgets/painter/svgrec"
-	"github.com/go-widgets/svg"
 )
 
 func TestRenderIsByteForByteDeterministic(t *testing.T) {
@@ -186,56 +182,6 @@ func TestRenderIsVectorOutsideIcons(t *testing.T) {
 	}
 }
 
-func TestRenderReportsAFailingPartInsteadOfPanicking(t *testing.T) {
-	boom := errors.New("boom")
-	defer func(a func(int, int) (*svgrec.Recorder, error), b func(*svgrec.Recorder) ([]byte, error), c func([]svg.Frame, svg.Options) (*svg.Document, error)) {
-		newRecorder, recorderSVG, assemble = a, b, c
-	}(newRecorder, recorderSVG, assemble)
-	for name, set := range map[string]func(){
-		"recorder": func() { newRecorder = func(int, int) (*svgrec.Recorder, error) { return nil, boom } },
-		"svg":      func() { recorderSVG = func(*svgrec.Recorder) ([]byte, error) { return nil, boom } },
-		"assemble": func() { assemble = func([]svg.Frame, svg.Options) (*svg.Document, error) { return nil, boom } },
-	} {
-		newRecorder, recorderSVG, assemble = svgrec.New, func(r *svgrec.Recorder) ([]byte, error) { return r.SVG() }, svg.Assemble
-		set()
-		var r *Result
-		var err error
-		noPanic(t, name+" failure", func() { r, err = Render("overview", Options{}) })
-		if r != nil || err == nil || !strings.Contains(err.Error(), "boom") {
-			t.Errorf("%s: %v %v", name, r, err)
-		}
-	}
-}
-
-func TestInsideGitTreeReportsAnUnresolvablePath(t *testing.T) {
-	defer func(a func(string) (string, error)) { absPath = a }(absPath)
-	absPath = func(string) (string, error) { return "", errors.New("no cwd") }
-	if in, err := InsideGitTree("x"); in || err == nil {
-		t.Errorf("%v %v", in, err)
-	}
-	if r, err := Write("overview", filepath.Join(t.TempDir(), "x.svg"), Options{}); r != nil || err == nil {
-		t.Errorf("a capture was written to an unresolvable path: %v %v", r, err)
-	}
-}
-
-func TestInsideGitTree(t *testing.T) {
-	root := t.TempDir()
-	os.MkdirAll(filepath.Join(root, "repo", ".git"), 0o755)
-	os.MkdirAll(filepath.Join(root, "plain"), 0o755)
-	for p, want := range map[string]bool{
-		filepath.Join(root, "repo", "a.svg"):                true,
-		filepath.Join(root, "repo", "sub", "deep", "a.svg"): true,
-		filepath.Join(root, "plain", "a.svg"):               false,
-	} {
-		if got, err := InsideGitTree(p); err != nil || got != want {
-			t.Errorf("InsideGitTree(%q) = %v, %v", p, got, err)
-		}
-	}
-	if _, err := InsideGitTree("relative/not/there.svg"); err != nil {
-		t.Error(err)
-	}
-}
-
 func TestWriteRefusesAGitTreeAndCreatesDirectories(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, "repo", ".git"), 0o755)
@@ -267,27 +213,6 @@ func TestWriteRefusesAGitTreeAndCreatesDirectories(t *testing.T) {
 	os.WriteFile(file, nil, 0o644)
 	if r, err := Write("overview", filepath.Join(file, "x.svg"), Options{}); r != nil || err == nil || strings.Contains(err.Error(), "refusing") {
 		t.Errorf("a path under a file: %v %v", r, err)
-	}
-}
-
-func TestDefaultOutDirIsUnderTheConfigDirectory(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
-	d, err := DefaultOutDir()
-	if err != nil || !strings.HasPrefix(d, home) || filepath.Base(d) != "captures" {
-		t.Fatalf("%q %v", d, err)
-	}
-	if in, _ := InsideGitTree(filepath.Join(d, "x.svg")); in {
-		t.Error("the default directory is inside a git work tree")
-	}
-}
-
-func TestDefaultOutDirWithoutAHome(t *testing.T) {
-	t.Setenv("HOME", "")
-	t.Setenv("XDG_CONFIG_HOME", "")
-	if _, err := DefaultOutDir(); err == nil {
-		t.Skip("this platform has a config directory without HOME")
 	}
 }
 

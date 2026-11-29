@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/go-agentsync/agentscope/demo"
+	"github.com/go-widgets/svg/capture"
 	"github.com/spf13/cobra"
 )
 
@@ -35,26 +36,26 @@ func captureCmd() *cobra.Command {
 				}
 				return nil
 			}
-			fm, err := demo.ResolveFormat(format, out)
+			fm, err := capture.ResolveFormat(format, out)
 			if err != nil {
 				return err
 			}
-			if fm != demo.FormatWebM && cmd.Flags().Changed("quality") {
+			if fm != capture.FormatWebM && cmd.Flags().Changed("quality") {
 				return fmt.Errorf("--quality applies to --format webm only")
 			}
-			width, height, err := demo.ParseSize(size)
+			width, height, err := capture.ParseSize(size)
 			if err != nil {
 				return err
 			}
 			if out == "" {
-				dir, err := demo.DefaultOutDir()
+				dir, err := capture.DefaultOutDir("agentscope")
 				if err != nil {
 					return err
 				}
 				out = filepath.Join(dir, sanitize(scenario)+"."+fm)
 			}
 			o := demo.Options{W: width, H: height}
-			if fm == demo.FormatHTML {
+			if fm == capture.FormatHTML {
 				h, err := demo.WriteHTML(scenario, out, o)
 				if err != nil {
 					return err
@@ -62,7 +63,7 @@ func captureCmd() *cobra.Command {
 				fmt.Fprintf(w, "wrote %s: %d bytes, a player page for %d frames, %s\n", out, len(h.Bytes), h.Frames, h.Duration)
 				return nil
 			}
-			if fm == demo.FormatWebM {
+			if fm == capture.FormatWebM {
 				r, err := demo.WriteWebM(scenario, out, o, quality)
 				if err != nil {
 					return err
@@ -85,7 +86,7 @@ func captureCmd() *cobra.Command {
 	f.StringVar(&out, "out", "", "the file to write (default: <user config dir>/agentscope/captures/<scenario>.<format>)")
 	f.StringVar(&format, "format", "", "svg, webm or html: a player page with play/pause and a seek bar (default: from the --out extension, else svg)")
 	f.IntVar(&quality, "quality", 0, "webm only: the VP8 quantizer, 1 (best) to 63 (worst); 0 is the default, 10")
-	f.StringVar(&size, "size", demo.DefaultSize, "the captured window, WIDTHxHEIGHT")
+	f.StringVar(&size, "size", capture.DefaultSize, "the captured window, WIDTHxHEIGHT")
 	f.BoolVar(&list, "list", false, "list the scenarios and exit")
 	return cmd
 }

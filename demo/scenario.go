@@ -3,11 +3,11 @@ package demo
 import (
 	"fmt"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/go-agentsync/agentscope/ui"
+	"github.com/go-widgets/svg/capture"
 )
 
 // Env is what a step may touch: the screen and its view-model, the only
@@ -22,6 +22,15 @@ type Env struct {
 type Step struct {
 	Hold time.Duration
 	Do   func(*Env)
+}
+
+// captureSteps hands the scenario's beats to the capture harness.
+func captureSteps(steps []Step) []capture.Step[*Env] {
+	out := make([]capture.Step[*Env], len(steps))
+	for i, s := range steps {
+		out[i] = capture.Step[*Env]{Hold: s.Hold, Do: s.Do}
+	}
+	return out
 }
 
 // Scenario is a named, ordered list of steps.
@@ -128,23 +137,4 @@ func truncate(s string, n int) string {
 		return string(r[:n]) + "..."
 	}
 	return s
-}
-
-// Size bounds: a capture is a picture of a window, not an allocation attack.
-const (
-	MinSize = 320
-	MaxSize = 4096
-)
-
-// ParseSize reads "WIDTHxHEIGHT" within [MinSize, MaxSize].
-func ParseSize(s string) (w, h int, err error) {
-	ws, hs, _ := strings.Cut(s, "x") // no "x": hs is "" and Atoi refuses it
-	w, err = strconv.Atoi(ws)
-	if err == nil {
-		h, err = strconv.Atoi(hs)
-	}
-	if err != nil || w < MinSize || w > MaxSize || h < MinSize || h > MaxSize {
-		return 0, 0, fmt.Errorf("size %q: want WIDTHxHEIGHT, each %d to %d", truncate(s, 40), MinSize, MaxSize)
-	}
-	return w, h, nil
 }

@@ -146,6 +146,9 @@ func TestAPathOutsideTheRootIsShownByItsName(t *testing.T) {
 		t.Errorf("the root itself: %q", got)
 	}
 	e.Root = "/ws"
+	if got := e.rel("/ws/org/repo"); got != "org/repo" { // below the root: the path from it
+		t.Errorf("%q", got)
+	}
 	if got := e.rel("/other/place/repo"); got != "repo" { // above the root: never "../.."
 		t.Errorf("%q", got)
 	}

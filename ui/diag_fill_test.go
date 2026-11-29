@@ -6,6 +6,15 @@ import (
 	"github.com/go-agentsync/agentscope/model"
 )
 
+// A spender the ledger could not tie to a session says so instead of a blank.
+func TestSpenderWithoutASessionIsNamed(t *testing.T) {
+	b := &model.Budget{Spenders: []model.BudgetSpender{{Program: "ratewait", Calls: 3, Units: 3}}}
+	got := spendLines(b)
+	if len(got) != 2 || got[0].Session == "" || got[0].Session == "-" {
+		t.Fatalf("lines = %+v", got)
+	}
+}
+
 // Only the Left cell of an existing, measured row is coloured; out-of-range
 // rows, other columns and a value that was not measured get no colour.
 func TestBudgetCellFillOnlyColoursTheLeftCellOfAMeasuredRow(t *testing.T) {

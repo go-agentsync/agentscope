@@ -8,6 +8,7 @@ package ui
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -364,7 +365,7 @@ func (vm *ViewModel) rebuildGraph() {
 	g := buildGraph(vm.snap, exp)
 	vm.gd = g
 	setList(vm.Graph.Clusters, g.clusters)
-	setList(vm.Graph.Nodes, g.nodes)
+	setListEq(vm.Graph.Nodes, g.nodes, func(a, b toolkit.GraphNode) bool { return reflect.DeepEqual(a, b) })
 	vm.refreshEdges()
 	vm.notDrawn = ""
 	if g.sessionsNotDrawn > 0 || g.repoNotDrawn > 0 {
@@ -545,11 +546,17 @@ func (vm *ViewModel) onTableSelected() {
 
 // setList replaces the contents of l with items when they differ.
 func setList[T comparable](l *mvvm.ObservableList[T], items []T) {
+	setListEq(l, items, func(a, b T) bool { return a == b })
+}
+
+// setListEq is setList for an element that is not comparable (a toolkit
+// GraphNode carries slices), judged equal by eq.
+func setListEq[T any](l *mvvm.ObservableList[T], items []T, eq func(a, b T) bool) {
 	cur := l.Slice()
 	if len(cur) == len(items) {
 		same := true
 		for i := range cur {
-			if cur[i] != items[i] {
+			if !eq(cur[i], items[i]) {
 				same = false
 				break
 			}

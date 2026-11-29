@@ -278,7 +278,10 @@ func TestResolveFormat(t *testing.T) {
 		{"WebM", "a.webm", "webm", ""},
 		{"svg", "a.webm", "", "contradicts"},
 		{"webm", "dir.svg/a.svg", "", "contradicts"},
-		{"gif", "", "", "want svg or webm"},
+		{"gif", "", "", "want svg, webm or html"},
+		{"", "a.HTML", "html", ""},
+		{"html", "a.bin", "html", ""},
+		{"html", "a.svg", "", "contradicts"},
 	} {
 		got, err := ResolveFormat(c.format, c.out)
 		if c.err == "" && (err != nil || got != c.want) || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
@@ -297,10 +300,10 @@ func FuzzResolveFormat(f *testing.F) {
 		if err != nil {
 			return
 		}
-		if got != FormatSVG && got != FormatWebM {
+		if got != FormatSVG && got != FormatWebM && got != FormatHTML {
 			t.Fatalf("format %q", got)
 		}
-		if ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(out), ".")); (ext == "svg" || ext == "webm") && ext != got {
+		if ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(out), ".")); (ext == "svg" || ext == "webm" || ext == "html") && ext != got {
 			t.Fatalf("%q resolved to %s against the .%s extension", out, got, ext)
 		}
 	})

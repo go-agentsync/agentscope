@@ -48,6 +48,26 @@ func TestDiagnoseCaptionsAreDrawnInBothLanguages(t *testing.T) {
 	}
 }
 
+// A capture published on GitHub is English from the first frame to the last, its
+// twin French: the language is read from the view-model as each frame is
+// recorded, not from the scenario's text.
+func TestDiagnoseNeverLeavesItsLanguage(t *testing.T) {
+	for n, want := range map[string]int{"diagnose": langEN, "diagnose-fr": langFR} {
+		r, err := Render(n, Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(r.LangSel) != r.Frames || r.Frames == 0 {
+			t.Fatalf("%s: %d language readings for %d frames", n, len(r.LangSel), r.Frames)
+		}
+		for i, l := range r.LangSel {
+			if l != want {
+				t.Errorf("%s: frame %d recorded with LangSel %d, want %d", n, i, l, want)
+			}
+		}
+	}
+}
+
 func TestDiagnoseExtendsTheDemoWithoutLeakingTheDefault(t *testing.T) {
 	s := DiagSnapshot(DiagOpts{Guard: GuardMeasured})
 	if len(s.Anomalies) != 3 || s.Guardrails == nil || len(s.Guardrails.Rows) != 6 {

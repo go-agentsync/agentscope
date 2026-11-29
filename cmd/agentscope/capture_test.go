@@ -121,7 +121,7 @@ func TestCaptureWebMRefusals(t *testing.T) {
 	}{
 		"a format against the extension": {[]string{"--format", "svg", "--out", filepath.Join(dir, "a.webm")}, "contradicts"},
 		"a webm against an svg name":     {[]string{"--format", "webm", "--out", filepath.Join(dir, "a.svg")}, "contradicts"},
-		"an unknown format":              {[]string{"--format", "gif"}, "want svg or webm"},
+		"an unknown format":              {[]string{"--format", "gif"}, "want svg, webm or html"},
 		"a quality on an svg":            {[]string{"--quality", "5", "--out", filepath.Join(dir, "a.svg")}, "webm only"},
 		"a quality out of range":         {[]string{"--format", "webm", "--quality", "64"}, "--quality 64"},
 		"a git work tree":                {[]string{"--out", filepath.Join(repo, "x.webm"), "--size", "640x384"}, "refusing to write a capture inside a git work tree"},

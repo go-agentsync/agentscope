@@ -137,6 +137,11 @@ type DiagState struct {
 	Tools    *mvvm.Observable[*model.Tools]
 	ToolRows *mvvm.ObservableList[ToolLine]
 	ToolNote *mvvm.Observable[string]
+
+	// The clones pane (see diag_clones.go).
+	Clones    *mvvm.Observable[*model.Clones]
+	CloneRows *mvvm.ObservableList[CloneLine]
+	CloneNote *mvvm.Observable[string]
 }
 
 func newDiagState() *DiagState {
@@ -158,6 +163,10 @@ func newDiagState() *DiagState {
 		Tools:    mvvm.NewObservable[*model.Tools](nil),
 		ToolRows: mvvm.NewObservableList[ToolLine](),
 		ToolNote: mvvm.NewObservable(T("t.reading")),
+
+		Clones:    mvvm.NewObservable[*model.Clones](nil),
+		CloneRows: mvvm.NewObservableList[CloneLine](),
+		CloneNote: mvvm.NewObservable(T("c.reading")),
 	}
 	setList(d.RefDetail, []string{T("r.sel")})
 	d.Budget.SubscribeChanged(d.onBudget)
@@ -165,6 +174,7 @@ func newDiagState() *DiagState {
 	d.Refusals.SubscribeChanged(d.onRefusals)
 	d.RefSel.SubscribeChanged(d.onRefSel)
 	d.Tools.SubscribeChanged(d.onTools)
+	d.Clones.SubscribeChanged(d.onClones)
 	return d
 }
 
@@ -186,7 +196,13 @@ func (d *DiagState) onBudget() {
 }
 
 // relocalize says every text of the tab again in the language now in force.
-func (d *DiagState) relocalize() { d.onBudget(); d.onQueues(); d.onRefusals(); d.onTools() }
+func (d *DiagState) relocalize() {
+	d.onBudget()
+	d.onQueues()
+	d.onRefusals()
+	d.onTools()
+	d.onClones()
+}
 
 // levelBand maps a cell's level to the pressure band that colours it; grey (not
 // measured) has none and is left uncoloured.

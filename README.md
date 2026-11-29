@@ -340,6 +340,28 @@ UNVERIFIED or MISMATCH one is asked again at each pass. Before the first pass th
 says "not measured", never "none"; a directory that cannot be scanned is "not measured"
 with its reason (without the path).
 
+#### Clones
+
+The sixth pane, "Clones (`~/Documents/VCS/GIT/localhost`)", judges the git clones and
+linked worktrees under that root, with go-gitsafe/gitsafe `clonestate` used as a library.
+It reads local facts only and never fetches, so "behind" is as of each clone's last
+fetch. **Red**: an orphan worktree (its main repository is gone), a remote URL that
+carries a credential, or commits that exist only on this disk (ahead of the upstream:
+lost with the directory). **Amber**: dirty, behind, stale or unknown, or a branch that
+tracks nothing. A scan that could not see everything (a repository past its 10 s
+timeout, a link that escapes the root, a failed read, the repository cap reached) is
+never better than amber and says why; a root that cannot be scanned is "not measured".
+Only the clones that are not green are listed (at most 200, the rest counted);
+the counts of all of them are under the table. The scan runs in one background
+goroutine every ten minutes, four repositories at a time, never in the UI; the cache
+of clonestate answers (for up to fifteen minutes) for a repository whose HEAD, index
+and refs did not change, so a tracked file edited in a clean clone shows up within
+that time. On the author's workspace (13,737 repositories and worktrees) a cold pass
+took 456 s at a machine load of about 70 and allocated 2.1 GB in 10.25 million
+allocations (0.15 MB per repository); a pass the cache answers took 35 s and
+0.31 GB in 2.5 million allocations. The pane says "reading" until the first pass ends.
+Before the first pass the pane says "not measured", never "none".
+
 ### Guardrails
 
 The third tab, **Guardrails**, answers one question: do the fleet's gates work?
@@ -630,8 +652,8 @@ takes no room. `--scenario diagnose` is in English from its first frame to its l
 the language setting off the view-model at record time), `--scenario diagnose-fr`
 is its French twin. The data is invented (`DiagSnapshot`:
 the demo snapshot plus a near-full account, a leaking gate and so on); the
-holds add up to 3 min 13.5 s (a test keeps them within 170 to 200 s; the tools step
-added 3.75 s to the former 3 min 9.75 s).
+holds add up to 3 min 17.25 s (a test keeps them within 170 to 200 s; the tools step
+added 3.75 s to the former 3 min 9.75 s, the clones step another 3.75 s).
 
 **The SVG fills its container.** Its root carries a `viewBox` and no `width` or
 `height`, so it scales to the page or the `<img>` that holds it.

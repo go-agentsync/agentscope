@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/go-agentsync/agentscope/budget"
+	"github.com/go-agentsync/agentscope/clones"
 	"github.com/go-agentsync/agentscope/collect"
 	"github.com/go-agentsync/agentscope/guard"
 	"github.com/go-agentsync/agentscope/queues"
@@ -29,15 +30,26 @@ var budgetConfig = budget.Config{}
 // so that none scans the real one or reaches the proxy or the checksum database.
 var toolsBin = defaultToolsBin
 
-func defaultToolsBin() string { return homeBin(os.UserHomeDir) }
+func defaultToolsBin() string { return underHome(os.UserHomeDir, ".local", "bin") }
 
-// homeBin is ~/.local/bin, or a directory that does not exist when there is no home.
-func homeBin(home func() (string, error)) string {
+// clonesRoot is the workspace the clones view scans, and the way the user writes
+// it. Tests replace it, so that none runs git over the real one.
+var clonesRoot = defaultClonesRoot
+
+const clonesDisplay = "~/Documents/VCS/GIT/localhost"
+
+func defaultClonesRoot() string {
+	return underHome(os.UserHomeDir, "Documents", "VCS", "GIT", "localhost")
+}
+
+// underHome is elems below the home directory, or a directory that does not exist
+// when there is no home.
+func underHome(home func() (string, error), elems ...string) string {
 	h, err := home()
 	if err != nil {
 		return filepath.Join(os.TempDir(), "agentscope-no-home")
 	}
-	return filepath.Join(h, ".local", "bin")
+	return filepath.Join(append([]string{h}, elems...)...)
 }
 
 // quotaRunner reads the official usage and recurRunner the lessons' recurrences;
@@ -107,7 +119,8 @@ no Go toolchain.`,
 			eng.SetRecur(&guard.Source{Dir: guard.MemoryDir(memDir, o.ClaudeDir), Run: recurRunner})
 			budgets := &budget.Runner{Eng: budget.New(budgetConfig)}
 			toolRun := &tools.Runner{Eng: tools.New(toolsBin(), "~/.local/bin", filepath.Join(ucache, "tools"))}
-			inner := tools.Source{Inner: budget.Source{Inner: usage.Source{Inner: collect.New(o), Eng: eng}, Run: budgets}, Run: toolRun}
+			cloneRun := &clones.Runner{Eng: clones.New(clonesRoot(), clonesDisplay)}
+			inner := clones.Source{Inner: tools.Source{Inner: budget.Source{Inner: usage.Source{Inner: collect.New(o), Eng: eng}, Run: budgets}, Run: toolRun}, Run: cloneRun}
 			hub := wire.NewHub(queues.Source{Inner: inner, Cfg: queues.Config{ClaudeDir: o.ClaudeDir}}, interval, 10*time.Second)
 			hub.SetRenamer(eng)
 			hub.SetColorer(eng)
@@ -121,6 +134,7 @@ no Go toolchain.`,
 			go eng.Run(ctx)
 			go budgets.Run(ctx)
 			go toolRun.Run(ctx)
+			go cloneRun.Run(ctx)
 			fmt.Fprintf(cmd.OutOrStdout(), "agentscope %s serving %s (%s); Ctrl-C to stop\n", version(), srv.URL(), source)
 			return srv.Serve(ctx)
 		},

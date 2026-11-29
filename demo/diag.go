@@ -159,6 +159,42 @@ func diagTools(m ToolMode) *model.Tools {
 	}
 }
 
+// CloneMode says what the clones pane has to show.
+type CloneMode int
+
+const (
+	// CloneNone: the view has not been built yet (nil data).
+	CloneNone CloneMode = iota
+	// CloneTrouble: commits only on this disk, an orphan worktree, dirty and behind clones.
+	CloneTrouble
+)
+
+// diagClones is the clones pane's data: 212 clones under an invented workspace, one
+// holding commits no remote has and one orphan worktree (red), a dirty one, one
+// behind its last fetch and one on a branch tracking nothing (amber).
+func diagClones(m CloneMode) *model.Clones {
+	if m != CloneTrouble {
+		return nil
+	}
+	return &model.Clones{
+		At: Epoch.Unix(), Cell: model.Cell{State: model.Measured}, Root: "~/work",
+		Total: 212, Current: 207, Dirty: 1, Behind: 1, Orphan: 1, Unknown: 2, Worktree: 9,
+		Ahead: 1, NoUpstream: 2, ElapsedMs: 4200,
+		Rows: []model.CloneRow{
+			{Path: "acme-demo/billing-api", Kind: "clone", Branch: "fix-rounding", Verdict: model.CloneCurrent, Ahead: 3,
+				Why: "level with origin/fix-rounding as of a fetch 4h0m0s ago"},
+			{Path: "acme-demo/billing-api-old", Kind: "worktree", Branch: "spike", Verdict: model.CloneOrphan,
+				Why: "its git dir is gone (the main clone was removed or moved)"},
+			{Path: "acme-demo/web-shell", Kind: "clone", Branch: "main", Verdict: model.CloneBehind, Behind: 7,
+				Why: "behind 7 of origin/main as of a fetch 26h0m0s ago"},
+			{Path: "acme-demo/notes", Kind: "clone", Branch: "main", Verdict: model.CloneDirty, Dirty: 2, Untracked: 1,
+				Why: "2 changed, 1 untracked"},
+			{Path: "acme-demo/scratch", Kind: "clone", Branch: "idea", Verdict: model.CloneUnknown, NoUpstream: true,
+				Why: "no upstream: behind not measurable"},
+		},
+	}
+}
+
 // DiagOpts picks the diagnostic situation of DiagSnapshot.
 type DiagOpts struct {
 	LabColor, PersonalColor string
@@ -169,6 +205,7 @@ type DiagOpts struct {
 	Queues                  QueueMode
 	Refusals                RefusalMode
 	Tools                   ToolMode
+	Clones                  CloneMode
 }
 
 const (
@@ -205,6 +242,7 @@ func DiagSnapshot(o DiagOpts) model.Snapshot {
 	s.Queues = diagQueues(o.Queues)
 	s.Refusals = diagRefusals(o.Refusals)
 	s.Tools = diagTools(o.Tools)
+	s.Clones = diagClones(o.Clones)
 
 	// Context pressure: calm, fair, warm, hot and critical are all on screen.
 	s.Sessions[0].Context = 190_000

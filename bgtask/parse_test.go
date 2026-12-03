@@ -204,9 +204,17 @@ func TestANotificationThatCannotBeReadIsNotGuessed(t *testing.T) {
 }
 
 func TestTagReadsTheFirstElementOrNothing(t *testing.T) {
-	if tag("<a> x </a><a>y</a>", "a") != "x" || tag("<a>x", "a") != "" || tag("b", "a") != "" {
-		t.Fatal("tag")
-	}
+	mustNotPanic(t, "tag", func() {
+		if got := tag("<a> x </a><a>y</a>", "a"); got != "x" {
+			t.Errorf("first element: %q", got)
+		}
+		if got := tag("<a>x", "a"); got != "" {
+			t.Errorf("unclosed: %q", got)
+		}
+		if got := tag("b", "a"); got != "" {
+			t.Errorf("absent: %q", got)
+		}
+	})
 }
 
 func TestWaitsOn(t *testing.T) {
@@ -223,6 +231,12 @@ func TestWaitsOn(t *testing.T) {
 		if got := WaitsOn(cmd); got != want {
 			t.Errorf("%q: %q want %q", cmd, got, want)
 		}
+	}
+}
+
+func TestClipOfNothingCostsNothing(t *testing.T) {
+	if n := testing.AllocsPerRun(100, func() { Clip("", "/home/me", MaxText) }); n != 0 {
+		t.Fatalf("%v allocations for an empty text", n)
 	}
 }
 

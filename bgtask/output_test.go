@@ -69,23 +69,51 @@ func TestStatRedactsASecretInTheLastLine(t *testing.T) {
 	}
 }
 
+// mustNotPanic turns a panic into a failed assertion: a guard whose removal only
+// crashes the suite is held by luck, not by a test.
+func mustNotPanic(t *testing.T, what string, f func()) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("%s panicked: %v", what, r)
+		}
+	}()
+	f()
+}
+
 func TestStatAnswersNothingForAMissingFileWithoutRefusingIt(t *testing.T) {
 	d, root, _ := newDir(t)
-	if _, ok := d.Stat("proj", "ses", "nope"); ok {
-		t.Fatal("ok")
-	}
+	mustNotPanic(t, "a missing file", func() {
+		if _, ok := d.Stat("proj", "ses", "nope"); ok {
+			t.Error("ok")
+		}
+	})
 	if err := os.MkdirAll(filepath.Join(root, "proj", "ses", "tasks"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := d.Stat("proj", "ses", "nope"); ok || d.Refused() != 0 {
 		t.Fatal("a missing file is not a refusal")
 	}
+}
+
+func TestStatOfANilDirOrOneWithoutARootReadsNothing(t *testing.T) {
 	var nilDir *Dir
-	if _, ok := nilDir.Stat("a", "b", "c"); ok {
-		t.Fatal("nil dir")
+	mustNotPanic(t, "a nil Dir", func() {
+		if _, ok := nilDir.Stat("a", "b", "c"); ok {
+			t.Error("nil dir")
+		}
+	})
+	// With no root the path would be relative to the working directory, where a file
+	// of that name exists: it must not be read.
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll(filepath.Join("proj", "ses", "tasks"), 0o700); err != nil {
+		t.Fatal(err)
 	}
-	if _, ok := (&Dir{}).Stat("a", "b", "c"); ok {
-		t.Fatal("empty root")
+	if err := os.WriteFile(filepath.Join("proj", "ses", "tasks", "b1.output"), []byte("relative\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if o, ok := (&Dir{}).Stat("proj", "ses", "b1"); ok || o.Last != "" {
+		t.Fatalf("read a file with no root: %+v", o)
 	}
 }
 
@@ -174,8 +202,8 @@ func TestStatDoesNotReadAFileItCannotOpen(t *testing.T) {
 	if err := os.Chmod(p, 0); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := d.Stat("proj", "ses", "locked"); ok {
-		t.Fatal("read a file with no permission")
+	if _, ok := d.Stat("proj", "ses", "locked"); ok || d.Refused() != 0 {
+		t.Fatalf("read a file with no permission, or called it a refusal (%d)", d.Refused())
 	}
 }
 

@@ -2,7 +2,6 @@ package bgtask
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -70,10 +69,7 @@ func (d *Dir) Stat(proj, session, id string) (Output, bool) {
 	o := Output{MTime: fi.ModTime().Unix()}
 	off := max(fi.Size()-tailBytes, 0)
 	buf := make([]byte, min(fi.Size(), tailBytes))
-	n, err := f.ReadAt(buf, off)
-	if err != nil && err != io.EOF {
-		return o, true
-	}
+	n, _ := f.ReadAt(buf, off) // a short or failed read still leaves the n bytes read
 	o.Last = Clip(lastLine(string(buf[:n])), d.Home, MaxText)
 	return o, true
 }

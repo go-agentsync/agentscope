@@ -142,6 +142,8 @@ type Scene struct {
 	tNote          *toolkit.Label
 	cTable         *toolkit.Table // the clones that are not green
 	cNote          *toolkit.Label
+	bgTable        *toolkit.Table // the background tasks worth a look
+	bgNote         *toolkit.Label
 
 	// Rebuilt by layout.
 	overlay *toolkit.Overlay
@@ -988,7 +990,7 @@ func (s *Scene) targets() []toolkit.Widget {
 	case TabGuardrails:
 		return append(t, s.gDecision, s.gTable, s.gDetail)
 	case TabDiagnostics:
-		return append(t, s.bTable, s.sTable, s.qTable, s.rTable, s.tTable, s.cTable)
+		return append(t, s.bTable, s.sTable, s.qTable, s.rTable, s.tTable, s.cTable, s.bgTable)
 	}
 	t = append(t, s.accountDD, s.capTable, s.renameBtn, s.colorBtn)
 	for _, r := range s.spanRadios {

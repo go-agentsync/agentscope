@@ -15,10 +15,11 @@ import (
 
 const (
 	// DiagnoseMin and DiagnoseMax bound the capture's duration: about three minutes
-	// and a half (the sum of the holds is 3m17.25s with the tools and clones steps,
-	// 3m09.75s before them, against the former ceiling of 3m10s).
+	// and a half (the sum of the holds is 3m21s with the tools, clones and
+	// background steps, 3m17.25s before the last, 3m09.75s before the tools, against
+	// the former ceiling of 3m10s).
 	DiagnoseMin = 170 * time.Second
-	DiagnoseMax = 200 * time.Second
+	DiagnoseMax = 205 * time.Second
 )
 
 // Language settings of Prefs.LangSel.
@@ -125,6 +126,7 @@ func diagnoseSteps(start int) []Step {
 		{secs(3), func(e *Env) { e.VM.Diag.RefSel.Set(0) }},
 		at(secs(5), "tools", func(e *Env) { o.Tools = ToolTrouble; show(e) }),
 		at(secs(5), "clones", func(e *Env) { o.Clones = CloneTrouble; show(e) }),
+		at(secs(5), "background", func(e *Env) { o.Background = BgTrouble; show(e) }),
 
 		// Preferences, then the end of the stream.
 		at(secs(4), "dark", tab(ui.TabGraph), setPrefs(2, start)),

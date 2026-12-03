@@ -195,6 +195,47 @@ func diagClones(m CloneMode) *model.Clones {
 	}
 }
 
+// BgMode says what the background-tasks pane has to show.
+type BgMode int
+
+const (
+	// BgNone: the view has not been built yet (nil data).
+	BgNone BgMode = iota
+	// BgTrouble: a quota failure nothing resumed, a shell over four hours, a task an
+	// idle session left, a notification storm, an orphan and an unknown one.
+	BgTrouble
+)
+
+// diagBackground is the background pane's data: 41 tasks of the last 48 hours
+// under invented sessions, four of them red, two amber (one inferred only).
+func diagBackground(m BgMode) *model.Background {
+	if m != BgTrouble {
+		return nil
+	}
+	at := func(ago time.Duration) int64 { return Epoch.Add(-ago).Unix() }
+	return &model.Background{
+		At: Epoch.Unix(), Cell: model.Cell{State: model.Measured},
+		Running: 3, Waiting: 2, Unknown: 1, Orphaned: 1, Failed: 2, Finished: 31, Stopped: 1,
+		Sessions: 4, Storms: 1,
+		Rows: []model.BgRow{
+			{Session: sessionID(1), ID: "a4f1c9", Kind: model.BgAgent, Title: "review the billing PR", State: model.BgFailed,
+				Start: at(7 * time.Hour), Last: at(6 * time.Hour), Notes: 1, Why: model.BgQuota,
+				Detail: "API Error: You've hit your 5-hour limit"},
+			{Session: sessionID(0), ID: "b81d20", Kind: model.BgBash, Title: "wait for CI of PR 118", State: model.BgRunning,
+				Waits: "PR acme-demo/billing-api#118", Start: at(5*time.Hour + 20*time.Minute), Last: at(2 * time.Minute), Why: model.BgLong,
+				Output: "pending: test (linux)"},
+			{Session: sessionID(3), ID: "b02e77", Kind: model.BgBash, Title: "soak test of the importer", State: model.BgUnknown,
+				Start: at(3 * time.Hour), Last: at(95 * time.Minute), Why: model.BgStuck, Output: "imported 4,120 of 9,000 rows"},
+			{Session: sessionID(2), ID: "a9c3d1", Kind: model.BgAgent, Title: "watch the release pipeline", State: model.BgWaiting,
+				Start: at(9 * time.Hour), Last: at(4 * time.Minute), Notes: 14, Why: model.BgStorm},
+			{Session: sessionID(5), ID: "b5510c", Kind: model.BgBash, Title: "rebuild the docs index", State: model.BgOrphaned,
+				Start: at(26 * time.Hour), Last: at(26 * time.Hour)},
+			{Session: sessionID(0), ID: "a77e42", Kind: model.BgAgent, Title: "benchmark the parser", State: model.BgFailed,
+				Start: at(3 * time.Hour), Last: at(2 * time.Hour), Notes: 1, Detail: "Agent stalled: no progress for 600s"},
+		},
+	}
+}
+
 // DiagOpts picks the diagnostic situation of DiagSnapshot.
 type DiagOpts struct {
 	LabColor, PersonalColor string
@@ -206,6 +247,7 @@ type DiagOpts struct {
 	Refusals                RefusalMode
 	Tools                   ToolMode
 	Clones                  CloneMode
+	Background              BgMode
 }
 
 const (
@@ -243,6 +285,7 @@ func DiagSnapshot(o DiagOpts) model.Snapshot {
 	s.Refusals = diagRefusals(o.Refusals)
 	s.Tools = diagTools(o.Tools)
 	s.Clones = diagClones(o.Clones)
+	s.Background = diagBackground(o.Background)
 
 	// Context pressure: calm, fair, warm, hot and critical are all on screen.
 	s.Sessions[0].Context = 190_000

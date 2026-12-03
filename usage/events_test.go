@@ -181,7 +181,7 @@ func TestEventsSurviveARestartAndABadOneIsNotTrusted(t *testing.T) {
 	if got := s2.Events(); len(got) != 1 || got[0] != s.Events()[0] {
 		t.Fatalf("round trip: %+v", got)
 	}
-	bad := `{"v":4,"ev":[{"t":1,"s":"","g":"guard-bash"},{"t":2,"s":"x","g":""},{"t":3,"s":"x","g":"guard-bash","x":"ok"}]}`
+	bad := `{"v":5,"ev":[{"t":1,"s":"","g":"guard-bash"},{"t":2,"s":"x","g":""},{"t":3,"s":"x","g":"guard-bash","x":"ok"}]}`
 	if err := os.WriteFile(cache, []byte(bad), 0o600); err != nil {
 		t.Fatal(err)
 	}

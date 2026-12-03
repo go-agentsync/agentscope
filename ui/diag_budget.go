@@ -142,6 +142,11 @@ type DiagState struct {
 	Clones    *mvvm.Observable[*model.Clones]
 	CloneRows *mvvm.ObservableList[CloneLine]
 	CloneNote *mvvm.Observable[string]
+
+	// The background-tasks pane (see diag_background.go).
+	Background *mvvm.Observable[*model.Background]
+	BgRows     *mvvm.ObservableList[BgLine]
+	BgNote     *mvvm.Observable[string]
 }
 
 func newDiagState() *DiagState {
@@ -167,6 +172,10 @@ func newDiagState() *DiagState {
 		Clones:    mvvm.NewObservable[*model.Clones](nil),
 		CloneRows: mvvm.NewObservableList[CloneLine](),
 		CloneNote: mvvm.NewObservable(T("c.reading")),
+
+		Background: mvvm.NewObservable[*model.Background](nil),
+		BgRows:     mvvm.NewObservableList[BgLine](),
+		BgNote:     mvvm.NewObservable(T("bg.reading")),
 	}
 	setList(d.RefDetail, []string{T("r.sel")})
 	d.Budget.SubscribeChanged(d.onBudget)
@@ -175,6 +184,7 @@ func newDiagState() *DiagState {
 	d.RefSel.SubscribeChanged(d.onRefSel)
 	d.Tools.SubscribeChanged(d.onTools)
 	d.Clones.SubscribeChanged(d.onClones)
+	d.Background.SubscribeChanged(d.onBackground)
 	return d
 }
 
@@ -202,6 +212,7 @@ func (d *DiagState) relocalize() {
 	d.onRefusals()
 	d.onTools()
 	d.onClones()
+	d.onBackground()
 }
 
 // levelBand maps a cell's level to the pressure band that colours it; grey (not

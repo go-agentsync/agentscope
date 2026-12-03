@@ -362,6 +362,31 @@ allocations (0.15 MB per repository); a pass the cache answers took 35 s and
 0.31 GB in 2.5 million allocations. The pane says "reading" until the first pass ends.
 Before the first pass the pane says "not measured", never "none".
 
+#### Background tasks
+
+The seventh pane lists the shells and sub-agents each session launched in the
+background, for the last 48 hours. It is read from three undocumented Claude Code
+internals, and says so under the table: the transcripts (the launch result carries a
+`backgroundTaskId` or `agentId`; a `<task-notification>` queue entry carries the
+task id, its status and a summary), the task output files
+(`/private/tmp/claude-<uid>/<project>/<session>/tasks/<id>.output`), and the session
+registry. No process id or exit status is recorded per task, so only **finished,
+failed and stopped** are stated by Claude Code; **running** (the output changed
+within 30 minutes), **unknown** (the session lives, the output is stale) and
+**orphaned** (its session has no live process and no notification came) are
+INFERRED. **Red**: a task whose last word is a quota failure (`You've hit your ...
+limit`) that nothing resumed within 24 h, a background shell running for over 4 h, a
+task an idle session has left with no sign of life for over 1 h, a parked agent
+whose notifications ("waiting on its own background work") woke its parent five times
+within an hour, each time re-reading the parent's whole context. **Amber**: unknown,
+orphaned or failed. Finished and stopped tasks are only counted. A shell's last
+output line is shown, redacted and capped; an agent's output file is its transcript,
+so only its age is read, and a link there is followed only if it resolves under the
+transcript tree (a refusal is counted). Commands and titles are redacted (gitsafe
+`redact`) before they are kept or cached. The pane never signals a process. Before
+the first pass it says "not measured", never "none", and a registry that cannot be
+read makes the pane partial (no task is judged orphaned).
+
 ### Guardrails
 
 The third tab, **Guardrails**, answers one question: do the fleet's gates work?
@@ -652,8 +677,9 @@ takes no room. `--scenario diagnose` is in English from its first frame to its l
 the language setting off the view-model at record time), `--scenario diagnose-fr`
 is its French twin. The data is invented (`DiagSnapshot`:
 the demo snapshot plus a near-full account, a leaking gate and so on); the
-holds add up to 3 min 17.25 s (a test keeps them within 170 to 200 s; the tools step
-added 3.75 s to the former 3 min 9.75 s, the clones step another 3.75 s).
+holds add up to 3 min 21 s (a test keeps them within 170 to 205 s; the tools step
+added 3.75 s to the former 3 min 9.75 s, the clones step another 3.75 s, the
+background-tasks step another 3.75 s).
 
 **The SVG fills its container.** Its root carries a `viewBox` and no `width` or
 `height`, so it scales to the page or the `<img>` that holds it.

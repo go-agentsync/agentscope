@@ -162,7 +162,7 @@ func TestRefusalsSurviveARestartAndAreNotCountedTwice(t *testing.T) {
 		t.Fatalf("only the appended entry may be read after a restart: %v", got)
 	}
 	// A count that names no gate, or is not positive, is not trusted.
-	if err := os.WriteFile(cache, []byte(`{"v":4,"refs":[{"h":3600,"g":"","n":4},{"h":3600,"g":"x","n":0},{"h":3600,"g":"guard-bash","n":2}]}`), 0o600); err != nil {
+	if err := os.WriteFile(cache, []byte(`{"v":5,"refs":[{"h":3600,"g":"","n":4},{"h":3600,"g":"x","n":0},{"h":3600,"g":"guard-bash","n":2}]}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if got := refs(NewScanner(filepath.Join(root, "projects"), cache)); len(got) != 1 || got["guard-bash"] != 2 {

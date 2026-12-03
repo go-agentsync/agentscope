@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/go-agentsync/agentscope/accounts"
+	"github.com/go-agentsync/agentscope/bgtask"
 	"github.com/go-agentsync/agentscope/guard"
 	"github.com/go-agentsync/agentscope/model"
 	"github.com/go-agentsync/agentscope/quota"
@@ -74,8 +75,12 @@ type fileState struct {
 	// refusals in a row, LastRef when the latest was (Unix seconds).
 	Streak  int   `json:"st,omitempty"`
 	LastRef int64 `json:"lr,omitempty"`
-	// ses is the session the file belongs to, set when it is read.
-	ses string
+	// Pend are the background launches read in this file whose result has not
+	// been (see bgtask.Parse).
+	Pend []bgtask.Pending `json:"pend,omitempty"`
+	// ses is the session the file belongs to and proj its project directory, set
+	// when it is read.
+	ses, proj string
 }
 
 // Stats says what a Refresh did, for tests and for the cold-scan measurement.
@@ -115,8 +120,12 @@ type Scanner struct {
 	// gate's words (see refusal.go); evCut is the oldest instant one is kept from;
 	// home is written "~" in those words; unreadable counts the transcripts the
 	// last Refresh could not open.
-	evs        []guard.Event
-	evCut      time.Time
+	evs   []guard.Event
+	evCut time.Time
+	// bgs are the background launches and notifications of the last
+	// model.BgWindowSec (see bgtask), bgCut the oldest instant one is kept from.
+	bgs        []bgtask.Event
+	bgCut      time.Time
 	home       string
 	unreadable int
 }
@@ -193,6 +202,7 @@ func (s *Scanner) Refresh(now time.Time) Stats {
 	// as they do (its token lines older than cutoff are skipped by their dates).
 	s.refCut = now.Add(-KeepRefusals)
 	s.evCut = now.Add(-RefusalWindow)
+	s.bgCut = now.Add(-model.BgWindowSec * time.Second)
 	s.unreadable = 0
 	seen := map[string]bool{}
 	_ = filepath.WalkDir(s.root, func(p string, d fs.DirEntry, err error) error {
@@ -251,6 +261,7 @@ func (s *Scanner) Refresh(now time.Time) Stats {
 		s.dirty = true
 	}
 	s.evs = kept
+	s.pruneBg()
 	s.scanned = true
 	s.save()
 	return st
@@ -266,7 +277,7 @@ func (s *Scanner) scanFile(p string, size int64, fs *fileState, cutoff time.Time
 	if size < fs.Offset { // rewritten: start over (its old sums stay; ids restart)
 		*fs = fileState{}
 	}
-	fs.ses = sessionOf(p)
+	fs.ses, fs.proj = sessionOf(p), s.projectOf(p)
 	if _, err := f.Seek(fs.Offset, io.SeekStart); err != nil {
 		return
 	}
@@ -300,6 +311,7 @@ func (s *Scanner) fold(line []byte, fs *fileState, cutoff time.Time, st *Stats) 
 		}
 		return
 	}
+	s.foldBg(line, fs)
 	if s.foldRefusals(line, fs) {
 		return
 	}
@@ -457,6 +469,7 @@ type cacheFile struct {
 	Sums    []cachedSum           `json:"sums"`
 	Refs    []cachedRef           `json:"refs,omitempty"`
 	Events  []guard.Event         `json:"ev,omitempty"`
+	Bg      []bgtask.Event        `json:"bg,omitempty"`
 }
 
 // cachedSum is a sum as kept on disk (a JSON object cannot be keyed by a struct).
@@ -468,8 +481,8 @@ type cachedSum struct {
 }
 
 // The version 1 cache had no accounts, the version 2 no refusals, the version 3 no
-// refusals per session; each is rebuilt.
-const cacheVersion = 4
+// refusals per session, the version 4 no background tasks; each is rebuilt.
+const cacheVersion = 5
 
 func (s *Scanner) load() {
 	// No cache path reads nothing: ReadFile("") is an error, so an empty path
@@ -499,6 +512,11 @@ func (s *Scanner) load() {
 			s.evs = append(s.evs, e)
 		}
 	}
+	for _, e := range c.Bg {
+		if e.Session != "" && e.ID != "" {
+			s.bgs = append(s.bgs, e)
+		}
+	}
 }
 
 func (s *Scanner) save() {
@@ -509,7 +527,7 @@ func (s *Scanner) save() {
 	for k, v := range s.sums {
 		sums = append(sums, cachedSum{k.Bucket, k.Acct, k.Fam, v})
 	}
-	b, err := json.Marshal(cacheFile{Version: cacheVersion, Files: s.files, Sums: sums, Refs: s.cachedRefs(), Events: s.evs})
+	b, err := json.Marshal(cacheFile{Version: cacheVersion, Files: s.files, Sums: sums, Refs: s.cachedRefs(), Events: s.evs, Bg: s.bgs})
 	if err != nil || os.MkdirAll(filepath.Dir(s.cache), 0o700) != nil {
 		return
 	}

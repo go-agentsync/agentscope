@@ -109,4 +109,11 @@ func TestDiagnoseExtendsTheDemoWithoutLeakingTheDefault(t *testing.T) {
 		v.Rows[0].Level() != model.LevelRed || v.Rows[1].Level() != model.LevelRed || v.Rows[2].Level() != model.LevelAmber || v.Ahead != 1 {
 		t.Errorf("clones trouble: %+v", v)
 	}
+	if DiagSnapshot(DiagOpts{Background: BgNone}).Background != nil {
+		t.Error("BgNone must carry no background tasks")
+	}
+	if v := DiagSnapshot(DiagOpts{Background: BgTrouble}).Background; v == nil || len(v.Rows) != 6 || v.Level() != model.LevelRed ||
+		v.Rows[0].Level() != model.LevelRed || v.Rows[3].Level() != model.LevelRed || v.Rows[4].Level() != model.LevelAmber || v.Storms != 1 {
+		t.Errorf("background trouble: %+v", v)
+	}
 }

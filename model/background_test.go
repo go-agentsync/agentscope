@@ -25,9 +25,16 @@ func TestBgRowLevel(t *testing.T) {
 
 func TestBackgroundLevelFollowsTheWorstRowAndTheCell(t *testing.T) {
 	var nilView *Background
-	if nilView.Level() != LevelGrey {
-		t.Fatal("a view that was not built is grey")
-	}
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				t.Errorf("Level of a nil view crashed: %v", r)
+			}
+		}()
+		if nilView.Level() != LevelGrey {
+			t.Error("a view that was not built is grey")
+		}
+	}()
 	measured := Cell{State: Measured}
 	if got := (&Background{Cell: Cell{State: NotMeasured}}).Level(); got != LevelGrey {
 		t.Fatalf("not measured: %v", got)

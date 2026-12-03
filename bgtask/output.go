@@ -2,6 +2,7 @@ package bgtask
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -69,10 +70,17 @@ func (d *Dir) Stat(proj, session, id string) (Output, bool) {
 	o := Output{MTime: fi.ModTime().Unix()}
 	off := max(fi.Size()-tailBytes, 0)
 	buf := make([]byte, min(fi.Size(), tailBytes))
-	n, _ := f.ReadAt(buf, off) // a short or failed read still leaves the n bytes read
+	n, err := readTail(f, buf, off)
+	if err != nil && err != io.EOF { // the file is there and changed, but its end could not be read
+		return o, true
+	}
 	o.Last = Clip(lastLine(string(buf[:n])), d.Home, MaxText)
 	return o, true
 }
+
+// readTail reads the end of an output file; a test replaces it to force a read
+// error, which a regular file does not give.
+var readTail = func(f *os.File, buf []byte, off int64) (int, error) { return f.ReadAt(buf, off) }
 
 // under reports whether the link p resolves to a file under Projects.
 func (d *Dir) under(p string) bool {

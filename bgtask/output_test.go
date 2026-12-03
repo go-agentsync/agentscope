@@ -1,6 +1,8 @@
 package bgtask
 
 import (
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,6 +58,29 @@ func TestStatReadsOnlyTheTailOfAHugeFile(t *testing.T) {
 	put(t, root, "empty", "")
 	if o, ok = d.Stat("proj", "ses", "empty"); !ok || o.Last != "" {
 		t.Fatalf("%+v", o)
+	}
+}
+
+func TestStatKeepsTheTimeWhenTheEndOfTheFileCannotBeRead(t *testing.T) {
+	d, root, _ := newDir(t)
+	put(t, root, "b1", "some output\n")
+	old := readTail
+	t.Cleanup(func() { readTail = old })
+	readTail = func(f *os.File, buf []byte, off int64) (int, error) {
+		n, _ := f.ReadAt(buf, off)
+		return n, errors.New("input/output error")
+	}
+	o, ok := d.Stat("proj", "ses", "b1")
+	if !ok || o.MTime == 0 || o.Last != "" {
+		t.Fatalf("a failed read must leave no text: %+v %v", o, ok)
+	}
+	// End of file is the normal way a short file ends, and its text is kept.
+	readTail = func(f *os.File, buf []byte, off int64) (int, error) {
+		n, _ := f.ReadAt(buf, off)
+		return n, io.EOF
+	}
+	if o, ok = d.Stat("proj", "ses", "b1"); !ok || o.Last != "some output" {
+		t.Fatalf("%+v %v", o, ok)
 	}
 }
 

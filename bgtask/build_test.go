@@ -152,7 +152,7 @@ func TestStormNeedsFiveInsideAnHourAndTheLastWithinSixHours(t *testing.T) {
 	if storm(at(7200, 5400, 3000, 1000, 10), n) {
 		t.Fatal("five notices over two hours")
 	}
-	if !storm(at(3610-10, 2000, 1000, 500, 10), n) { // spans 3600 s exactly
+	if !storm(at(3610, 2000, 1000, 500, 10), n) { // spans 3600 s exactly
 		t.Fatal("exactly one hour")
 	}
 	if storm(at(3611, 2000, 1000, 500, 10), n) { // spans 3601 s

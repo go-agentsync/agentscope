@@ -8,7 +8,8 @@ package model
 // Code internals, and no process id or exit status is recorded per task: a task
 // with no notification is never "finished", its liveness is INFERRED, and the view
 // says so. Before the first pass over the transcripts ended it is NotMeasured,
-// never "no tasks".
+// never "no tasks". Known limit: the window is BgWindowSec, so a shell launched
+// longer ago than that, with no notification since, leaves the view.
 type Background struct {
 	At   int64 `json:"at"` // Unix seconds the view was built
 	Cell Cell  `json:"cell"`
@@ -88,8 +89,8 @@ const (
 	BgQuota = "quota"
 	// BgLong: a background shell has run for more than BgLongSec.
 	BgLong = "long"
-	// BgStuck: the session is idle and the task's output has not changed for
-	// BgFreshSec: an idle session waiting on a quiet task looks exactly like a dead
+	// BgStuck: the session is alive and idle, and the task's latest sign of
+	// life is more than BgStuckSec old: an idle session waiting on a quiet task looks exactly like a dead
 	// one, which is the point.
 	BgStuck = "stuck"
 	// BgStorm: BgStormN notifications of one task within BgStormSec.

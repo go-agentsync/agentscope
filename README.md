@@ -596,6 +596,17 @@ mtime in `<user cache dir>/agentscope/burn.json`; a cold 7-day scan took 83 s,
 a 5-hour one about 5 s. The transcript format is undocumented; the fields relied
 on are listed in the package doc of `burn/scan.go`.
 
+The report ends with a cache-miss section: turns whose cache writes are at least
+half of their prompt (and 5k tokens), bucketed by the gap since the previous turn
+of the same transcript (under 5 min, 5-60 min, over 60 min) and split 5m / 1h,
+then a verdict on the 1 hour cache lifetime. It compares the premium of 1h writes
+over 5m ones (2 against 1.25 per token) with what the cache reads after gaps of
+5-60 minutes, in transcripts that write 1h entries, would have cost as rewrites
+under the 5 minute lifetime. Reads after a gap over 60 minutes are not credited
+(the 1h entry has expired too), and the credit is an upper bound: it assumes every
+such read hit an entry the 5 minute lifetime would have lost. `--json` carries it
+as `CacheMiss`.
+
 `snapshot` and `serve` take `--claude-dir`, `--localhost-root`, `--github-root`,
 `--active` (a session is **active** when its transcript was written within this;
 default 10m), `--horizon` (default 12h), `--tell-window` (24h) and `--max-agents`.

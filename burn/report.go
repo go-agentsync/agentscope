@@ -107,6 +107,7 @@ type Report struct {
 	Agents    int // sub-agents started in the window
 	Wakes     int
 	Stats     Stats
+	Miss      CacheMiss
 }
 
 // Class names, in report order.
@@ -258,6 +259,7 @@ func Build(sums []*FileSummary, from, to time.Time, st Stats) *Report {
 			cls[3].tokens += tok
 			cls[3].w += float64(tok) * WCW1
 		}
+		r.Miss.foldMiss(s.Turns, in)
 		if c.Turns == 0 {
 			continue
 		}
@@ -274,6 +276,7 @@ func Build(sums []*FileSummary, from, to time.Time, st Stats) *Report {
 		}
 		return r.Consumers[i].Session+r.Consumers[i].AgentID < r.Consumers[j].Session+r.Consumers[j].AgentID
 	})
+	r.Miss.finish()
 	tw := r.Total.Weighted()
 	r.Classes = []Class{
 		finishClass(ClassRetry, cls[0].turns, cls[0].tokens, cls[0].w, retry, tw),
@@ -388,6 +391,19 @@ func Render(w io.Writer, r *Report, top int) {
 		}
 	}
 	fmt.Fprintf(w, "\ncontext: %.1f%% of turns above 150k, %.1f%% above 250k\n", pct(r.Classes[4].Turns, tot.Turns), pct(r.Classes[5].Turns, tot.Turns))
+	renderMiss(w, r.Miss)
+}
+
+// renderMiss writes the cache-miss section: misses by gap and lifetime, then the
+// 1 hour verdict.
+func renderMiss(w io.Writer, m CacheMiss) {
+	fmt.Fprintf(w, "\n%-14s %7s %9s %9s %9s   (cache miss: writes >= %.0f%% of the prompt, >= %s)\n", "CACHE MISS", "turns", "cw 5m", "cw 1h", "weighted", 100*MissShare, Num(MissMin))
+	for _, b := range m.Buckets {
+		fmt.Fprintf(w, "%-14s %7d %9s %9s %9s\n", b.Gap, b.Turns, Num(b.CW5), Num(b.CW1), Num(int64(b.Weighted)))
+	}
+	fmt.Fprintf(w, "1h writes %s tokens = %s weighted (premium over 5m %s); gaps 5-60 min: %d turns read %s tokens, %s as rewrites under 5m vs %s read\n",
+		Num(m.CW1), Num(int64(m.CW1Weighted)), Num(int64(m.Premium)), m.MidTurns, Num(m.MidRead), Num(int64(m.Rewrite)), Num(int64(m.Actual)))
+	fmt.Fprintf(w, "%s\n", m.Verdict())
 }
 
 func pctF(a, b float64) float64 {

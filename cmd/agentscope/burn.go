@@ -46,6 +46,13 @@ wakes (a task notification answered without a tool call), the fixed cost of
 starting a sub-agent, text injected by hooks (estimated, 4 bytes a token), and
 turns run on a context above 150k and 250k.
 
+It ends with a cache-miss section: the turns whose cache writes are at least half
+of their prompt (and 5k tokens), by the gap since the previous turn of the same
+transcript (under 5 min, 5-60 min, over 60 min) and by lifetime written (5m or
+1h), and a verdict on whether the 1 hour lifetime pays: what the 5-60 minute gaps
+would have cost as rewrites under the 5 minute lifetime against the premium of
+1h writes over 5m ones (2x against 1.25x).
+
 A streamed message is written on several lines; it is counted once, by
 message.id. What was read is cached per transcript (size and modification time),
 so a second run reads only what changed.`,
@@ -93,7 +100,8 @@ so a second run reads only what changed.`,
 					Agents    int
 					Wakes     int
 					Stats     burn.Stats
-				}{rep.From, rep.To, rep.Total, rep.ByModel, rep.Consumers[:min(top, len(rep.Consumers))], rep.Classes, rep.Agents, rep.Wakes, rep.Stats})
+					CacheMiss burn.CacheMiss
+				}{rep.From, rep.To, rep.Total, rep.ByModel, rep.Consumers[:min(top, len(rep.Consumers))], rep.Classes, rep.Agents, rep.Wakes, rep.Stats, rep.Miss})
 			}
 			burn.Render(cmd.OutOrStdout(), rep, top)
 			return nil

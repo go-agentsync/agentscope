@@ -59,10 +59,12 @@ func (d *Dir) Stat(proj, session, id string) (Output, bool) {
 	}
 	// Open of a FIFO blocks until a writer comes: look at what the name resolves to
 	// before opening it.
-	if si, err := os.Stat(p); err != nil || !si.Mode().IsRegular() {
-		if err == nil {
-			d.refused.Add(1)
-		}
+	fi, err := os.Stat(p)
+	if err != nil {
+		return Output{}, false
+	}
+	if !fi.Mode().IsRegular() {
+		d.refused.Add(1)
 		return Output{}, false
 	}
 	f, err := os.Open(p)
@@ -70,11 +72,6 @@ func (d *Dir) Stat(proj, session, id string) (Output, bool) {
 		return Output{}, false
 	}
 	defer f.Close()
-	fi, err := f.Stat()
-	if err != nil || !fi.Mode().IsRegular() {
-		d.refused.Add(1)
-		return Output{}, false
-	}
 	o := Output{MTime: fi.ModTime().Unix()}
 	off := max(fi.Size()-tailBytes, 0)
 	buf := make([]byte, min(fi.Size(), tailBytes))

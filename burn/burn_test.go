@@ -262,14 +262,25 @@ type errReader struct{}
 func (errReader) Read([]byte) (int, error) { return 0, os.ErrClosed }
 
 func TestReadLinesError(t *testing.T) {
-	if _, err := readLines(errReader{}, func([]byte) {}); err != os.ErrClosed {
-		t.Fatalf("err = %v", err)
+	done := make(chan error, 1)
+	go func() {
+		_, err := readLines(errReader{}, func([]byte) {})
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err != os.ErrClosed {
+			t.Fatalf("err = %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("readLines does not stop at a read error")
 	}
 }
 
 func TestSummarizeMissingFile(t *testing.T) {
-	if _, err := Summarize(filepath.Join(t.TempDir(), "none.jsonl")); err == nil {
-		t.Fatal("a missing file is an error, not an empty summary")
+	s, err := Summarize(filepath.Join(t.TempDir(), "none.jsonl"))
+	if err == nil || s != nil {
+		t.Fatalf("a missing file is an error, not a summary: %v, %v", s, err)
 	}
 }
 

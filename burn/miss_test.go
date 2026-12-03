@@ -84,7 +84,7 @@ func TestCacheMissVerdictPays(t *testing.T) {
 	if m.Net != 155_000 || !m.Pays() {
 		t.Errorf("net = %v pays = %v", m.Net, m.Pays())
 	}
-	if v := m.Verdict(); !strings.Contains(v, "PAYS") || !strings.Contains(v, "155k") {
+	if v := m.Verdict(); !strings.Contains(v, "may pay (upper bound)") || !strings.Contains(v, "155k") {
 		t.Errorf("verdict %q", v)
 	}
 }
@@ -102,6 +102,31 @@ func TestCacheMissVerdictDoesNotPay(t *testing.T) {
 	}
 	if v := m.Verdict(); !strings.Contains(v, "does NOT pay") || !strings.Contains(v, "-150k") {
 		t.Errorf("verdict %q", v)
+	}
+}
+
+func TestCacheMissOneHourWriteAfterTheReadIsNotCredited(t *testing.T) {
+	// The 1h entry is written after the 10 minute gap: the read cannot have hit it.
+	r := missReport([]Turn{
+		{T: 0, CW5: 100_000},
+		{T: 600, CR: 100_000},
+		{T: 700, CW1: 100_000},
+	})
+	if r.Miss.MidTurns != 0 || r.Miss.MidRead != 0 {
+		t.Errorf("credited a read before any 1h write: %+v", r.Miss)
+	}
+}
+
+func TestCacheMissNegativeGapIsSkipped(t *testing.T) {
+	// A turn stamped before its predecessor has no gap: it is in no bucket.
+	r := missReport([]Turn{
+		{T: 1000, CW1: 10_000},
+		{T: 500, CW5: 60_000, CR: 1_000},
+	})
+	for i, b := range r.Miss.Buckets {
+		if b.Turns != 0 {
+			t.Errorf("bucket %d counted a negative gap: %+v", i, b)
+		}
 	}
 }
 

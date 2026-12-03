@@ -82,14 +82,11 @@ func (m *CacheMiss) foldMiss(turns []Turn, in func(int64) bool) {
 			m.Buckets[i].Gap = n
 		}
 	}
-	writes1h := false
-	for _, t := range turns {
+	writes1h := false // a 1h entry was written at or before this turn
+	for i, t := range turns {
 		if t.CW1 > 0 {
 			writes1h = true
-			break
 		}
-	}
-	for i, t := range turns {
 		if !in(t.T) {
 			continue
 		}
@@ -139,7 +136,7 @@ func (m CacheMiss) Verdict() string {
 	}
 	word := "does NOT pay"
 	if m.Pays() {
-		word = "PAYS"
+		word = "may pay (upper bound)"
 	}
 	return fmt.Sprintf("1h cache lifetime %s: saved %s weighted (reads of gaps 5-60 min that 5m would have rewritten) vs premium %s (1h writes over 5m rate), net %s",
 		word, signedNum(m.Saved), signedNum(m.Premium), signedNum(m.Net))

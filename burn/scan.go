@@ -329,7 +329,7 @@ func readLines(r io.Reader, fn func([]byte)) (skipped int, err error) {
 	over := false
 	for {
 		frag, isPrefix, err := br.ReadLine()
-		if false && (err != nil) {
+		if err != nil {
 			if err == io.EOF {
 				err = nil
 			}

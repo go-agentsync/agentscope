@@ -501,6 +501,46 @@ func TestConsumerOrderTies(t *testing.T) {
 	}
 }
 
+func TestHeavierComesFirstWhateverTheName(t *testing.T) {
+	mk := func(id, model string, in int64) *FileSummary {
+		return &FileSummary{Session: id, Turns: []Turn{{T: t0.Unix(), Model: model, In: in}}}
+	}
+	r := Build([]*FileSummary{mk("a", "m1", 1), mk("z", "m2", 9)}, t0.Add(-time.Hour), t0.Add(time.Hour), Stats{})
+	if r.Consumers[0].Session != "z" {
+		t.Fatalf("the heavier consumer comes first: %+v", r.Consumers)
+	}
+	var b bytes.Buffer
+	Render(&b, r, 5)
+	if strings.Index(b.String(), "m2 ") > strings.Index(b.String(), "m1 ") {
+		t.Fatalf("the heavier model comes first:\n%s", b.String())
+	}
+}
+
+// A user line without a refusal word must be dropped by the byte filter before
+// any JSON decoding: that filter is what keeps a week of transcripts readable
+// in seconds, so its cost is asserted.
+func TestPlainUserLineIsNotDecoded(t *testing.T) {
+	p := &parser{sum: &FileSummary{}, idx: map[string]int{}}
+	line := []byte(result(0, false, "all good, nothing to see"))
+	if n := testing.AllocsPerRun(20, func() { p.user(line) }); n != 0 {
+		t.Fatalf("a plain tool result allocated %v times", n)
+	}
+}
+
+func TestAttachmentsAreFilteredBeforeDecoding(t *testing.T) {
+	p := &parser{sum: &FileSummary{}, idx: map[string]int{}}
+	plain := []byte(`{"type":"attachment","timestamp":"` + ts(0) + `","attachment":{"type":"date"}}`)
+	if n := testing.AllocsPerRun(20, func() { p.attachment(plain) }); n != 0 {
+		t.Fatalf("an unrelated attachment allocated %v times", n)
+	}
+	// The mark in another attachment's text is not an injection.
+	decoy := []byte(`{"type":"attachment","timestamp":"` + ts(0) + `","attachment":{"type":"note","content":["hook_additional_context"]}}`)
+	p.attachment(decoy)
+	if len(p.sum.Injects) != 0 || p.cum != 0 || p.retry != "" {
+		t.Fatalf("a decoy attachment was counted: %+v", p)
+	}
+}
+
 func TestRender(t *testing.T) {
 	r := Build(fixture(), t0.Add(-time.Hour), t0.Add(time.Hour), Stats{Files: 4, Cached: 1})
 	var b bytes.Buffer

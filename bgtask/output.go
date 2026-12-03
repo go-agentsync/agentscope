@@ -59,7 +59,7 @@ func (d *Dir) Stat(proj, session, id string) (Output, bool) {
 	}
 	// Open of a FIFO blocks until a writer comes: look at what the name resolves to
 	// before opening it.
-	fi, err := os.Stat(p)
+	fi, err := statFile(p)
 	if err != nil {
 		return Output{}, false
 	}
@@ -85,7 +85,9 @@ func (d *Dir) Stat(proj, session, id string) (Output, bool) {
 
 // readTail reads the end of an output file; a test replaces it to force a read
 // error, which a regular file does not give.
-var readTail = func(f *os.File, buf []byte, off int64) (int, error) { return f.ReadAt(buf, off) }
+var statFile = os.Stat // a test replaces it: the file can vanish between the Lstat and this
+
+var readTail =func(f *os.File, buf []byte, off int64) (int, error) { return f.ReadAt(buf, off) }
 
 // under reports whether the link p resolves to a file under Projects.
 func (d *Dir) under(p string) bool {

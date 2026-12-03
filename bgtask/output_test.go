@@ -220,6 +220,19 @@ func TestStatRefusesAnythingThatIsNotARegularFile(t *testing.T) {
 	}
 }
 
+func TestStatAnswersNothingWhenTheFileVanishesBeforeItIsOpened(t *testing.T) {
+	d, root, _ := newDir(t)
+	put(t, root, "b1", "x\n")
+	old := statFile
+	t.Cleanup(func() { statFile = old })
+	statFile = func(string) (os.FileInfo, error) { return nil, os.ErrNotExist }
+	mustNotPanic(t, "a file that vanished", func() {
+		if _, ok := d.Stat("proj", "ses", "b1"); ok || d.Refused() != 0 {
+			t.Errorf("a vanished file is not a read, nor a refusal (%d)", d.Refused())
+		}
+	})
+}
+
 func TestStatDoesNotReadAFileItCannotOpen(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("root opens anything")

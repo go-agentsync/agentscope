@@ -551,6 +551,26 @@ query or flag. The same function is the gRPC method `agentscope.v1.Scope/Who`
 (`wire.Client.Who`; not-found, bad-query and unreadable come back as the
 `who.Err*` values), served by `agentscope serve`.
 
+### `agentscope burn`: where the tokens go
+
+```
+agentscope burn                    # the last 5 hours
+agentscope burn --since 168h       # or 7d; --top 15; --json; --no-cache
+```
+
+Reads every transcript under `~/.claude/projects` (sessions and their
+`subagents/agent-*.jsonl`) and attributes tokens per session and per sub-agent,
+deduplicating streamed messages by `message.id`. Tokens are weighted in
+input-equivalents (input 1, cache write 5m 1.25, 1h 2, cache read 0.1, output
+5; per-model prices are ignored). Waste classes overlap: retry after a gate
+refusal (by gate), idle wake (a task notification answered with no tool call),
+agent fixed cost (first turn), hook injection (an estimate of bytes/4 from
+`hook_additional_context`, once at 2x and carried at 0.1x until compaction), and
+turns on a context above 150k and 250k. Per-file results are cached by size and
+mtime in `<user cache dir>/agentscope/burn.json`; a cold 7-day scan took 83 s,
+a 5-hour one about 5 s. The transcript format is undocumented; the fields relied
+on are listed in the package doc of `burn/scan.go`.
+
 `snapshot` and `serve` take `--claude-dir`, `--localhost-root`, `--github-root`,
 `--active` (a session is **active** when its transcript was written within this;
 default 10m), `--horizon` (default 12h), `--tell-window` (24h) and `--max-agents`.

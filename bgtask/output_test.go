@@ -91,9 +91,11 @@ func TestStatAnswersNothingForAMissingFileWithoutRefusingIt(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "proj", "ses", "tasks"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := d.Stat("proj", "ses", "nope"); ok || d.Refused() != 0 {
-		t.Fatal("a missing file is not a refusal")
-	}
+	mustNotPanic(t, "a missing file in an existing directory", func() {
+		if _, ok := d.Stat("proj", "ses", "nope"); ok || d.Refused() != 0 {
+			t.Error("a missing file is not a refusal")
+		}
+	})
 }
 
 func TestStatOfANilDirOrOneWithoutARootReadsNothing(t *testing.T) {

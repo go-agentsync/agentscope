@@ -22,6 +22,8 @@ func (s *Scene) buildDiagWidgets() {
 	s.tNote = toolkit.NewLabel("")
 	s.cTable = toolkit.NewTable(diagCloneColumns(1), nil)
 	s.cNote = toolkit.NewLabel("")
+	s.bgTable = toolkit.NewTable(diagBgColumns(1), nil)
+	s.bgNote = toolkit.NewLabel("")
 }
 
 // bindDiag connects the Diagnostics widgets to the ViewModel.
@@ -41,7 +43,21 @@ func (s *Scene) bindDiag(invalidate func()) {
 		mvvmtk.BindLabel(s.tNote, d.ToolNote, invalidate),
 		mvvmtk.BindTableRows(s.cTable, d.CloneRows, CloneLine.Cells, invalidate),
 		mvvmtk.BindLabel(s.cNote, d.CloneNote, invalidate),
+		mvvmtk.BindTableRows(s.bgTable, d.BgRows, BgLine.Cells, invalidate),
+		mvvmtk.BindLabel(s.bgNote, d.BgNote, invalidate),
 	)
+	// The State cell takes the row's level: red for a task with a reason, amber for
+	// one whose state is only inferred or that failed.
+	s.bgTable.CellFill = func(row, col int) (toolkit.RGBA, bool) {
+		if row < 0 || row >= d.BgRows.Len() || col != BgColState {
+			return toolkit.RGBA{}, false
+		}
+		band, ok := levelBand(d.BgRows.At(row).Level)
+		if !ok {
+			return toolkit.RGBA{}, false
+		}
+		return PressureColor(band, s.vm.Dark.Get()), true
+	}
 	// The State cell takes the row's level: red for an orphan worktree, a credential
 	// in the remote or commits only here; amber for the other verdicts.
 	s.cTable.CellFill = func(row, col int) (toolkit.RGBA, bool) {
@@ -119,10 +135,12 @@ func (s *Scene) diagPage() toolkit.Widget {
 	page.AddFlex(card(T("diag.refusals"), refs, cardPad), 2)
 	page.AddFlex(card(T("diag.tools"), s.tTable, cardPad), 2)
 	page.AddFlex(card(T("diag.clones"), s.cTable, cardPad), 2)
+	page.AddFlex(card(T("diag.background"), s.bgTable, cardPad), 2)
 	page.AddFixed(s.bNote, px(toolkit.StatusbarH))
 	page.AddFixed(s.qNote, px(toolkit.StatusbarH))
 	page.AddFixed(s.rNote, px(toolkit.StatusbarH))
 	page.AddFixed(s.tNote, px(toolkit.StatusbarH))
 	page.AddFixed(s.cNote, px(toolkit.StatusbarH))
+	page.AddFixed(s.bgNote, px(toolkit.StatusbarH))
 	return page
 }

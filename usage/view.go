@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-agentsync/agentscope/accounts"
+	"github.com/go-agentsync/agentscope/bgtask"
 	"github.com/go-agentsync/agentscope/guard"
 	"github.com/go-agentsync/agentscope/model"
 	"github.com/go-agentsync/agentscope/quota"
@@ -358,6 +359,11 @@ type Engine struct {
 	// org reads the organisation's name; nil unless --show-org.
 	org func() string
 
+	// claudeDir holds the session registry; tasks reads the task output files
+	// (nil reads none).
+	claudeDir string
+	tasks     *bgtask.Dir
+
 	// recur is where the Guardrails tab reads `recur --json` (nil: not configured).
 	recur *guard.Source
 
@@ -365,6 +371,7 @@ type Engine struct {
 	view     *model.Usage
 	gview    *model.Guardrails
 	rview    *model.Refusals
+	bview    *model.Background
 	denyLog  string
 	live     []quota.Reading
 	quotaErr string
@@ -381,12 +388,15 @@ var scanEvery = ScanEvery
 // cacheDir and records readings in configDir. The signed-in account is read from
 // the .claude.json next to claudeDir.
 func NewEngine(claudeDir, cacheDir, configDir string, run quota.Runner) *Engine {
+	scan := NewScanner(filepath.Join(claudeDir, "projects"), filepath.Join(cacheDir, "usage.json"))
 	return &Engine{
-		scan:   NewScanner(filepath.Join(claudeDir, "projects"), filepath.Join(cacheDir, "usage.json")),
-		store:  quota.NewStore(configDir),
-		run:    run,
-		active: func() string { return ActiveKey(filepath.Join(filepath.Dir(claudeDir), ".claude.json")) },
-		now:    time.Now,
+		scan:      scan,
+		claudeDir: claudeDir,
+		tasks:     &bgtask.Dir{Root: bgtask.DefaultRoot(), Projects: scan.root, Home: scan.home},
+		store:     quota.NewStore(configDir),
+		run:       run,
+		active:    func() string { return ActiveKey(filepath.Join(filepath.Dir(claudeDir), ".claude.json")) },
+		now:       time.Now,
 
 		stamps:  accounts.NewStamps(configDir),
 		aliases: accounts.NewAliases(configDir),
@@ -538,6 +548,7 @@ func (e *Engine) Step(ctx context.Context, now time.Time) {
 	e.scan.Refresh(now)
 	g := guard.Build(e.guardInput(ctx, now))
 	r := guard.BuildRefusals(e.refusalInput(now))
+	bg := bgtask.Build(e.backgroundInput(now))
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	in := e.input(now)
@@ -545,6 +556,21 @@ func (e *Engine) Step(ctx context.Context, now time.Time) {
 	e.view = Build(in, e.scan)
 	e.gview = g
 	e.rview = r
+	e.bview = bg
+}
+
+// SetTasksDir names where the task output files are read from (default:
+// /private/tmp/claude-<uid>); "" reads none.
+func (e *Engine) SetTasksDir(root string) {
+	e.tasks = &bgtask.Dir{Root: root, Projects: e.scan.root, Home: e.scan.home}
+}
+
+// Background is the Diagnostics tab's background-tasks view, nil before the first
+// pass ended.
+func (e *Engine) Background() *model.Background {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.bview
 }
 
 // refusalInput is what the Diagnostics tab's refusals view is built from at now.
@@ -630,5 +656,6 @@ func (s Source) Snapshot() model.Snapshot {
 	snap.Usage = s.Eng.View()
 	snap.Guardrails = s.Eng.Guardrails()
 	snap.Refusals = s.Eng.Refusals()
+	snap.Background = s.Eng.Background()
 	return snap
 }

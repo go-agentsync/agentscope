@@ -45,6 +45,9 @@ type Snapshot struct {
 	// Clones is the Diagnostics tab's clones view: the git clones and worktrees
 	// under the workspace root; nil until the first pass ended.
 	Clones *Clones `json:"clones,omitempty"`
+	// Background is the Diagnostics tab's background-tasks view: the shells and
+	// sub-agents the sessions launched; nil until the first pass ended.
+	Background *Background `json:"background,omitempty"`
 	// ContextWindow is the size, in tokens, at which Claude Code compacts a
 	// context: what a session's Context is measured against.
 	ContextWindow int64 `json:"contextWindow,omitempty"`

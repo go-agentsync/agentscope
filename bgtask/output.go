@@ -57,6 +57,14 @@ func (d *Dir) Stat(proj, session, id string) (Output, bool) {
 		d.refused.Add(1)
 		return Output{}, false
 	}
+	// Open of a FIFO blocks until a writer comes: look at what the name resolves to
+	// before opening it.
+	if si, err := os.Stat(p); err != nil || !si.Mode().IsRegular() {
+		if err == nil {
+			d.refused.Add(1)
+		}
+		return Output{}, false
+	}
 	f, err := os.Open(p)
 	if err != nil {
 		return Output{}, false

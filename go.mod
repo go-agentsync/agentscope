@@ -5,17 +5,17 @@ go 1.27.4
 require (
 	github.com/coder/websocket v1.8.15
 	github.com/go-agentsync/agentsync v0.19.0
-	github.com/go-avkit/avkit v0.20.2
-	github.com/go-fleettools/staletools v0.7.0
-	github.com/go-gitsafe/gitsafe v0.80.0
+	github.com/go-avkit/avkit v0.25.1
+	github.com/go-fleettools/staletools v0.8.0
+	github.com/go-gitsafe/gitsafe v0.88.0
 	github.com/go-widgets/mvvm v0.15.0
 	github.com/go-widgets/mvvmtk v0.16.0
 	github.com/go-widgets/painter v0.22.0
 	github.com/go-widgets/svg v0.11.0
 	github.com/go-widgets/toolkit v0.418.0
-	github.com/grpc-transports/websocket v0.2.0
+	github.com/grpc-transports/websocket v0.4.0
 	github.com/spf13/cobra v1.10.2
-	github.com/thesyncim/govpx v0.5.2
+	github.com/thesyncim/govpx v0.5.3
 	google.golang.org/grpc v1.85.0
 )
 

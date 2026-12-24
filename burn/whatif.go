@@ -244,6 +244,35 @@ func unquote(s string) (string, bool) {
 	return b.String(), q == 0
 }
 
+// writeRate is what a token written to the cache on t costs: the lifetime t used, and
+// the cheaper one when it wrote nothing, so that a saving stays an upper bound.
+func writeRate(t Turn) float64 {
+	if t.CW1 > 0 {
+		return WCW1
+	}
+	return WCW5
+}
+
+// sent is turns without those that carry no context: an API error is recorded with no
+// usage, and read as a turn it would look like a compaction. Their results and refusals
+// belong to the next turn that was sent. A negative count, which only a damaged
+// transcript holds, is none.
+func sent(turns []TraceTurn) []TraceTurn {
+	var out []TraceTurn
+	var res []ToolOut
+	var pipes []string
+	for _, t := range turns {
+		t.In, t.CW5, t.CW1, t.CR, t.Out = max(t.In, 0), max(t.CW5, 0), max(t.CW1, 0), max(t.CR, 0), max(t.Out, 0)
+		res, pipes = append(res, t.Results...), append(pipes, t.Pipes...)
+		if t.Ctx() > 0 {
+			t.Results, t.Pipes = res, pipes
+			out = append(out, t)
+			res, pipes = nil, nil
+		}
+	}
+	return out
+}
+
 // Policy is when a transcript is restarted: after Turns turns, or once its context
 // is over Ctx. Zero means never on that ground.
 type Policy struct {
@@ -281,7 +310,7 @@ func Restart(turns []TraceTurn, p Policy, reread int64, in func(int64) bool) (sa
 				if in(t.T) {
 					restarts++
 					saved -= float64(sim)*WCR + handoffOut*WOut // the turn that writes the note
-					saved -= baseCost + float64(reread+handoffOut)*WCW1
+					saved -= baseCost + float64(reread+handoffOut)*writeRate(t.Turn)
 					n := float64(reread) / rereadPerTurn
 					saved -= n * ((float64(base)+float64(reread)/2)*WCR + rereadTurnOut*WOut)
 				}
@@ -416,10 +445,7 @@ func toolCosts(turns []TraceTurn, by map[string]*ToolCost, in func(int64) bool) 
 		if grew := max(ctx-prev, 0); est > grew {
 			scale = float64(grew) / float64(est)
 		}
-		rate := WCW5
-		if t.CW1 > 0 {
-			rate = WCW1
-		}
+		rate := writeRate(t.Turn)
 		for _, r := range t.Results {
 			c := by[r.Tool]
 			if c == nil {
@@ -475,6 +501,18 @@ var (
 func Replay(traces []Trace, unreadable int, from, to time.Time) *WhatIf {
 	w := &WhatIf{From: from, To: to, Transcripts: len(traces), Unreadable: unreadable}
 	in := func(t int64) bool { return t >= from.Unix() && t <= to.Unix() }
+	// The total counts every turn, as burn does; the rest only those that were sent.
+	clean := make([]Trace, len(traces))
+	for i, tr := range traces {
+		for _, t := range tr.Turns {
+			if in(t.T) {
+				w.Total.add(t.Turn)
+			}
+		}
+		clean[i] = tr
+		clean[i].Turns = sent(tr.Turns)
+	}
+	traces = clean
 	w.Compacted = compactions(traces, in)
 	tools := map[string]*ToolCost{}
 	pipes := map[string]*PipeRow{}
@@ -487,7 +525,6 @@ func Replay(traces []Trace, unreadable int, from, to time.Time) *WhatIf {
 			if !in(t.T) {
 				continue
 			}
-			w.Total.add(t.Turn)
 			for _, s := range t.Pipes {
 				pipes[s].Refused++
 				// Refused in parallel, they share the one turn that retries them.

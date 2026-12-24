@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"math"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -262,6 +263,77 @@ func TestReplayFromDisk(t *testing.T) {
 func TestReadTraceMissing(t *testing.T) {
 	if _, err := ReadTrace(filepath.Join(t.TempDir(), "none.jsonl")); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("want the error of the open: %v", err)
+	}
+}
+
+// TestReplayIgnoresTurnsWithoutUsage: an API error is recorded as a turn of zero
+// tokens. It is counted, as burn counts it, and changes nothing else.
+func TestReplayIgnoresTurnsWithoutUsage(t *testing.T) {
+	replay := func(turns []TraceTurn) *WhatIf {
+		return Replay([]Trace{{Turns: turns}}, 0, time.Unix(0, 0), time.Unix(5000, 0))
+	}
+	first, second := ToolOut{"Bash", 400}, ToolOut{"Read", 80}
+
+	clean := grow(1001, 100)
+	clean[600].Results = []ToolOut{first, second}
+	clean[600].Pipes = []string{ShapeSimple, ShapeChain}
+
+	noisy := grow(1001, 100)
+	noisy[600].Results = []ToolOut{second}
+	noisy[600].Pipes = []string{ShapeChain}
+	failed := TraceTurn{Turn: Turn{T: 600}, Results: []ToolOut{first}, Pipes: []string{ShapeSimple}}
+	noisy = slices.Insert(noisy, 600, failed)
+	noisy = slices.Insert(noisy, 0, TraceTurn{Turn: Turn{T: 1}})
+
+	want, got := replay(clean), replay(noisy)
+	if got.Total.Turns != want.Total.Turns+2 {
+		t.Errorf("%d turns, want all %d counted", got.Total.Turns, want.Total.Turns+2)
+	}
+	if want.Compacted.N != 0 || want.Splits[0].Restarts == 0 {
+		t.Fatalf("the reference must restart and never compact: %+v", want)
+	}
+	if !reflect.DeepEqual(got.Splits, want.Splits) {
+		t.Errorf("restarts\n%+v, want\n%+v", got.Splits, want.Splits)
+	}
+	if got.Compacted != want.Compacted {
+		t.Errorf("compactions %+v, want %+v", got.Compacted, want.Compacted)
+	}
+	if !reflect.DeepEqual(got.Tools, want.Tools) {
+		t.Errorf("tools\n%+v, want\n%+v", got.Tools, want.Tools)
+	}
+	if !reflect.DeepEqual(got.Pipes, want.Pipes) {
+		t.Errorf("pipes\n%+v, want\n%+v", got.Pipes, want.Pipes)
+	}
+	if noisy[0].Ctx() != 0 || len(noisy) != 1003 {
+		t.Error("the caller's turns were changed")
+	}
+}
+
+func TestReplayNegativeCounts(t *testing.T) {
+	turns := append([]TraceTurn{{Turn: Turn{T: 1, In: -5}}}, grow(25, 100)...)
+	noPanic(t, "a damaged transcript is replayed", func() {
+		w := Replay([]Trace{{Turns: turns}}, 0, time.Unix(0, 0), time.Unix(99, 0))
+		if w.Compacted.N != 0 {
+			t.Errorf("a negative context is no compaction: %+v", w.Compacted)
+		}
+	})
+	got := sent([]TraceTurn{{Turn: Turn{In: -1, CW5: -1, CW1: -1, CR: 7, Out: -1}}})
+	if len(got) != 1 || got[0].Turn != (Turn{CR: 7}) {
+		t.Errorf("negative counts are none: %+v", got)
+	}
+}
+
+// TestRestartPaysTheLifetimeInUse is TestRestartExactCost for a transcript that writes
+// its cache for 5 minutes.
+func TestRestartPaysTheLifetimeInUse(t *testing.T) {
+	turns := grow(3, 50_000)
+	for i := range turns {
+		turns[i].CW5, turns[i].CW1 = turns[i].CW1, 0
+	}
+	s, n := Restart(turns, Policy{Ctx: 50_000}, 4_000, always)
+	want := 44_000*WCR - (60_000*WCR + 2_000*WOut) - (10_000*WCW5 + 6_000*WCW5) - 2*(12_000*WCR+300*WOut)
+	if n != 1 || !near(s, want) {
+		t.Fatalf("%v (%d), want %v", s, n, want)
 	}
 }
 

@@ -607,6 +607,28 @@ under the 5 minute lifetime. Reads after a gap over 60 minutes are not credited
 such read hit an entry the 5 minute lifetime would have lost. `--json` carries it
 as `CacheMiss`.
 
+### `agentscope whatif`: what a cheaper policy would have saved
+
+```
+agentscope whatif                  # the last 7 days
+agentscope whatif --since 24h      # --json; --workers 4; --claude-dir DIR
+```
+
+Replays the same transcripts, with the weights of `burn`, under three changes:
+
+- **compressing** a share of the Bash, Read, Grep and Glob output, with the number
+  of extra turns that would cancel the saving;
+- **restarting** from a handoff note every N turns, or when the context passes a
+  size, for three amounts of context read back (5k, 20k and 40k tokens). A context
+  threshold only restarts when that at least halves the context. The line after the
+  table gives medians of the compactions that really happened, to tell which amount
+  is realistic;
+- **not refusing** the shell pipelines a hook refused: the turn that followed each
+  refusal, by the shape of the command.
+
+Every saving is an **upper bound**: no model is run, so work a model would redo is
+not seen. Tool output is estimated at 4 bytes a token. Nothing is cached or written.
+
 `snapshot` and `serve` take `--claude-dir`, `--localhost-root`, `--github-root`,
 `--active` (a session is **active** when its transcript was written within this;
 default 10m), `--horizon` (default 12h), `--tell-window` (24h) and `--max-agents`.

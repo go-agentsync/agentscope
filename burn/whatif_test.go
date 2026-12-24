@@ -2,9 +2,12 @@ package burn
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -90,9 +93,6 @@ func TestRestart(t *testing.T) {
 	}
 	if s, n := Restart(turns, Policy{Turns: 500}, 5000, func(int64) bool { return false }); s != 0 || n != 0 {
 		t.Fatalf("outside the window: %v, %d", s, n)
-	}
-	if s, n := Restart(nil, Policy{Turns: 1}, 0, always); s != 0 || n != 0 {
-		t.Fatalf("empty: %v, %d", s, n)
 	}
 }
 
@@ -209,7 +209,48 @@ func TestReplayFromDisk(t *testing.T) {
 }
 
 func TestReadTraceMissing(t *testing.T) {
-	if _, err := ReadTrace(filepath.Join(t.TempDir(), "none.jsonl")); err == nil {
-		t.Fatal("want an error")
+	if _, err := ReadTrace(filepath.Join(t.TempDir(), "none.jsonl")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("want the error of the open: %v", err)
+	}
+}
+
+func TestReplayToolsHeaviestFirst(t *testing.T) {
+	trace := Trace{Turns: []TraceTurn{
+		{Turn: Turn{T: 1, CW1: 10_000}},
+		{Turn: Turn{T: 2, CR: 10_000, CW1: 2_000}, Results: []ToolOut{{"Mid", 4}, {"Zed", 4000}, {"Ant", 4}}},
+	}}
+	var got []string
+	for _, c := range Replay([]Trace{trace}, 0, time.Unix(0, 0), time.Unix(9, 0)).Tools {
+		got = append(got, c.Tool)
+	}
+	if want := []string{"Zed", "Ant", "Mid"}; !slices.Equal(got, want) {
+		t.Fatalf("%v, want %v: heaviest first, then by name", got, want)
+	}
+}
+
+// noPanic turns a crash of f into a failure that says what was expected.
+func noPanic(t *testing.T, what string, f func()) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("%s: %v", what, r)
+		}
+	}()
+	f()
+}
+
+func TestNothingToReplay(t *testing.T) {
+	noPanic(t, "no turns save nothing", func() {
+		if s, n := Restart(nil, Policy{Turns: 1}, 0, always); s != 0 || n != 0 {
+			t.Errorf("no turns: %v, %d", s, n)
+		}
+	})
+	noPanic(t, "the median of nothing is 0", func() {
+		if m := median(nil); m != 0 {
+			t.Errorf("median of nothing: %d", m)
+		}
+	})
+	if m := median([]int64{9, 1, 5}); m != 5 {
+		t.Errorf("median: %d", m)
 	}
 }

@@ -305,11 +305,8 @@ func Restart(turns []TraceTurn, p Policy, reread int64, in func(int64) bool) (sa
 // lighter is what a turn costs less with n tokens fewer in its context, taken after
 // the first base tokens, which stay. What was read from the cache beyond base goes
 // first; on a cache miss there is none, and the n tokens were written again. A
-// negative n costs reads.
+// negative n costs reads: the first part takes all of it.
 func lighter(t Turn, n, base int64) float64 {
-	if n < 0 {
-		return float64(n) * WCR
-	}
 	var w float64
 	beyond := max(t.CR-base, 0)
 	for _, part := range []struct {

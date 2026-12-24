@@ -17,6 +17,35 @@ func always(int64) bool { return true }
 
 func near(a, b float64) bool { return math.Abs(a-b) < 1e-6 }
 
+// noPanic turns a crash of f into a failure that says what was expected.
+func noPanic(t *testing.T, what string, f func()) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("%s: %v", what, r)
+		}
+	}()
+	f()
+}
+
+// TestNothingToReplay stays first: a later test would crash the binary before this
+// one could say what is wrong.
+func TestNothingToReplay(t *testing.T) {
+	noPanic(t, "no turns save nothing", func() {
+		if s, n := Restart(nil, Policy{Turns: 1}, 0, always); s != 0 || n != 0 {
+			t.Errorf("no turns: %v, %d", s, n)
+		}
+	})
+	noPanic(t, "the median of nothing is 0", func() {
+		if m := median(nil); m != 0 {
+			t.Errorf("median of nothing: %d", m)
+		}
+	})
+	if m := median([]int64{9, 1, 5}); m != 5 {
+		t.Errorf("median: %d", m)
+	}
+}
+
 func TestPipelineShape(t *testing.T) {
 	for cmd, want := range map[string]string{
 		`go test ./... 2>&1 | tail -3`:           ShapeSimple,
@@ -225,32 +254,5 @@ func TestReplayToolsHeaviestFirst(t *testing.T) {
 	}
 	if want := []string{"Zed", "Ant", "Mid"}; !slices.Equal(got, want) {
 		t.Fatalf("%v, want %v: heaviest first, then by name", got, want)
-	}
-}
-
-// noPanic turns a crash of f into a failure that says what was expected.
-func noPanic(t *testing.T, what string, f func()) {
-	t.Helper()
-	defer func() {
-		if r := recover(); r != nil {
-			t.Errorf("%s: %v", what, r)
-		}
-	}()
-	f()
-}
-
-func TestNothingToReplay(t *testing.T) {
-	noPanic(t, "no turns save nothing", func() {
-		if s, n := Restart(nil, Policy{Turns: 1}, 0, always); s != 0 || n != 0 {
-			t.Errorf("no turns: %v, %d", s, n)
-		}
-	})
-	noPanic(t, "the median of nothing is 0", func() {
-		if m := median(nil); m != 0 {
-			t.Errorf("median of nothing: %d", m)
-		}
-	})
-	if m := median([]int64{9, 1, 5}); m != 5 {
-		t.Errorf("median: %d", m)
 	}
 }

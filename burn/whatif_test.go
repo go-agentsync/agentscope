@@ -91,6 +91,28 @@ func TestLighter(t *testing.T) {
 	}
 }
 
+// TestLighterNegativeCostsReads tries every small turn: a context that is heavier by
+// -n tokens costs exactly -n reads, whatever the turn read, wrote or was sent.
+func TestLighterNegativeCostsReads(t *testing.T) {
+	counts := []int64{0, 1, 2, 7}
+	for _, cr := range counts {
+		for _, cw1 := range counts {
+			for _, cw5 := range counts {
+				for _, in := range counts {
+					for _, base := range counts {
+						for _, n := range []int64{-1, -2, -7, -1 << 40, math.MinInt64} {
+							turn := Turn{CR: cr, CW1: cw1, CW5: cw5, In: in}
+							if got, want := lighter(turn, n, base), float64(n)*WCR; got != want {
+								t.Fatalf("lighter(%+v, %d, %d) = %v, want %v", turn, n, base, got, want)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
 // grow is a transcript of n turns whose context starts at 10k and grows by step.
 func grow(n int, step int64) []TraceTurn {
 	out := []TraceTurn{{Turn: Turn{T: 1, CW1: 10_000}}}

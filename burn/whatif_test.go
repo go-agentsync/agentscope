@@ -1,0 +1,215 @@
+package burn
+
+import (
+	"bytes"
+	"fmt"
+	"math"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func always(int64) bool { return true }
+
+func near(a, b float64) bool { return math.Abs(a-b) < 1e-6 }
+
+func TestPipelineShape(t *testing.T) {
+	for cmd, want := range map[string]string{
+		`go test ./... 2>&1 | tail -3`:           ShapeSimple,
+		`cat a.txt | head -n 20`:                 ShapeSimple,
+		`cat a.txt | head`:                       ShapeSimple,
+		`git log --format="%h | %s" | head -5`:   ShapeSimple,
+		`echo a\|b | tail -1`:                    ShapeSimple,
+		`cd x && go vet ./... 2>&1 | tail -5`:    ShapeChain,
+		"cat a | head -5; cat b | head -5":       ShapeChain,
+		"cat a | head -5\ncat b":                 ShapeChain,
+		`cat a | grep x`:                         ShapeOther,
+		`cat a | grep x | head -3`:               ShapeOther,
+		`cat a | tail -f`:                        ShapeOther,
+		`cat a | head -5 > b`:                    ShapeOther,
+		`echo "$(cat a | wc -l)" | head -1`:      ShapeOther,
+		`echo "unclosed | head -1`:               ShapeOther,
+		`sleep 1 & cat a | head -1`:              ShapeOther,
+		`for f in a b; do (cat $f | head); done`: ShapeOther,
+	} {
+		if got := PipelineShape(cmd); got != want {
+			t.Errorf("PipelineShape(%q) = %q, want %q", cmd, got, want)
+		}
+	}
+}
+
+func TestLighter(t *testing.T) {
+	hit := Turn{CR: 100, CW1: 10}
+	miss := Turn{CR: 20, CW1: 90}
+	for _, c := range []struct {
+		name string
+		t    Turn
+		n    int64
+		want float64
+	}{
+		{"hit: reads go", hit, 50, 50 * WCR},
+		{"miss: writes go, the base stays read", miss, 50, 50 * WCW1},
+		{"more than there is", hit, 1000, 100*WCR + 10*WCW1},
+		{"heavier", hit, -50, -50 * WCR},
+	} {
+		if got := lighter(c.t, c.n, 20); !near(got, c.want) {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// grow is a transcript of n turns whose context starts at 10k and grows by step.
+func grow(n int, step int64) []TraceTurn {
+	out := []TraceTurn{{Turn: Turn{T: 1, CW1: 10_000}}}
+	for i := 1; i < n; i++ {
+		out = append(out, TraceTurn{Turn: Turn{T: int64(i + 1), CR: out[i-1].Ctx(), CW1: step}})
+	}
+	return out
+}
+
+func TestRestart(t *testing.T) {
+	turns := grow(1001, 100) // up to 110k
+	if s, n := Restart(turns, Policy{Turns: 5000}, 5000, always); s != 0 || n != 0 {
+		t.Fatalf("a policy never met changes nothing: %v, %d", s, n)
+	}
+	s, n := Restart(turns, Policy{Turns: 500}, 5000, always)
+	if n != 2 || s <= 0 {
+		t.Fatalf("two restarts of a transcript that only grows save: %v, %d", s, n)
+	}
+	if dear, _ := Restart(turns, Policy{Turns: 500}, 20_000, always); dear >= s {
+		t.Fatalf("reading back more saves less: %v >= %v", dear, s)
+	}
+	// Over 60k near turn 502; from 17k, over it again some 430 turns later.
+	if s, n := Restart(turns, Policy{Ctx: 60_000}, 5000, always); n != 2 || s <= 0 {
+		t.Fatalf("over 60k twice: %v, %d", s, n)
+	}
+	// Restarting at the last turn pays the restart and gains one turn.
+	if s, n := Restart(turns[:501], Policy{Turns: 500}, 5000, always); n != 1 || s >= 0 {
+		t.Fatalf("a restart with nothing after it loses: %v, %d", s, n)
+	}
+	if s, n := Restart(turns, Policy{Turns: 500}, 5000, func(int64) bool { return false }); s != 0 || n != 0 {
+		t.Fatalf("outside the window: %v, %d", s, n)
+	}
+	if s, n := Restart(nil, Policy{Turns: 1}, 0, always); s != 0 || n != 0 {
+		t.Fatalf("empty: %v, %d", s, n)
+	}
+}
+
+func TestRestartExactCost(t *testing.T) {
+	turns := grow(3, 50_000) // 10k, 60k, 110k
+	s, n := Restart(turns, Policy{Ctx: 50_000}, 4_000, always)
+	// Before the third turn: 60k becomes 10k base + 4k reread + 2k note = 16k, then +50k.
+	want := 44_000*WCR - (60_000*WCR + 2_000*WOut) - (10_000*WCW1 + 6_000*WCW1) - 2*(12_000*WCR+300*WOut)
+	if n != 1 || !near(s, want) {
+		t.Fatalf("%v (%d), want %v", s, n, want)
+	}
+}
+
+func TestRestartFollowsARealCompaction(t *testing.T) {
+	turns := append(grow(3, 50_000), TraceTurn{Turn: Turn{T: 9, CR: 12_000}})
+	s, _ := Restart(turns, Policy{Ctx: 50_000}, 4_000, always)
+	before, _ := Restart(turns[:3], Policy{Ctx: 50_000}, 4_000, always)
+	if d := s - before; d > 0 {
+		t.Fatalf("nothing is left to save on a turn that was really compacted: %v", d)
+	}
+}
+
+func TestRestartThatDoesNotHalveTheContextIsNotMade(t *testing.T) {
+	if s, n := Restart(grow(1001, 100), Policy{Ctx: 60_000}, 40_000, always); n != 1 {
+		t.Fatalf("52k fresh is worth it once, near 104k: %v, %d", s, n)
+	}
+	if s, n := Restart(grow(601, 100), Policy{Ctx: 60_000}, 40_000, always); n != 0 || s != 0 {
+		t.Fatalf("52k fresh is no restart at 60k: %v, %d", s, n)
+	}
+}
+
+func TestCompactions(t *testing.T) {
+	life := grow(101, 1000)                                          // 10k to 110k
+	for i, ctx := 0, int64(30_000); i < 40; i, ctx = i+1, ctx+2000 { // then from 30k, twice as fast
+		life = append(life, TraceTurn{Turn: Turn{T: 200, CR: ctx}})
+	}
+	short := append(grow(101, 1000), TraceTurn{Turn: Turn{T: 200, CR: 20_000}})
+	got := compactions([]Trace{{Agent: true, Turns: life}, {Turns: short}, {}}, always)
+	want := Compactions{N: 1, Agents: 1, Base: 10_000, Before: 110_000, After: 30_000, Growth: 40_000, Usual: 178_000 * 20 / 141}
+	if got != want {
+		t.Fatalf("%+v, want %+v", got, want)
+	}
+}
+
+func TestToolCosts(t *testing.T) {
+	turns := []TraceTurn{
+		{Turn: Turn{CW1: 1000}},
+		{Turn: Turn{CR: 1000, CW1: 200}, Results: []ToolOut{{"Bash", 400}, {"Read", 400}}}, // 100 tokens each
+		{Turn: Turn{CR: 1200, CW1: 10}},
+		{Turn: Turn{CR: 100}}, // compacted
+		{Turn: Turn{CR: 100, CW5: 50}, Results: []ToolOut{{"Bash", 4000}}}, // 1000 estimated, 50 came
+	}
+	by := map[string]*ToolCost{}
+	toolCosts(turns, by, always)
+	b, r := by["Bash"], by["Read"]
+	if b.Results != 2 || b.Tokens != 150 || !near(b.Written, 100*WCW1+50*WCW5) || !near(b.Reread, 100*WCR) {
+		t.Errorf("Bash %+v", *b)
+	}
+	if r.Tokens != 100 || !near(r.Weighted(), 100*WCW1+100*WCR) {
+		t.Errorf("Read %+v", *r)
+	}
+}
+
+func call(id string, sec int, tool, toolID, command string) string {
+	return asst(id, sec, 1, 0, 1000, 10_000, 10, fmt.Sprintf(`{"type":"tool_use","id":%q,"name":%q,"input":{"command":%q}}`, toolID, tool, command))
+}
+
+func answer(sec int, toolID string, isErr bool, text string) string {
+	return fmt.Sprintf(`{"type":"user","timestamp":%q,"message":{"content":[{"type":"tool_result","tool_use_id":%q,"is_error":%v,"content":%q}]}}`, ts(sec), toolID, isErr, text)
+}
+
+func TestReplayFromDisk(t *testing.T) {
+	root := t.TempDir()
+	refused := "PreToolUse:Bash hook error: Refused: it does the work in the shell instead of invoking a tool: a pipeline."
+	write(t, filepath.Join(root, "p", "s1.jsonl"),
+		call("m1", 1, "Bash", "t1", "cat a | head -5"),
+		answer(2, "t1", true, refused),
+		call("m2", 3, "Bash", "t2", "brief -n 5 --head -- cat a"),
+		answer(4, "t2", false, refused), // a file quoting the refusal is none
+		call("m3", 5, "Read", "t3", ""),
+		answer(6, "nobody", false, "x"),
+		`{"type":"assistant","message":"not decodable" "type":"tool_use"`,
+		`{"type":"user" "tool_result"`,
+	)
+	write(t, filepath.Join(root, "p", "s1", "subagents", "agent-a.jsonl"), call("a1", 1, "Bash", "t1", "ls"))
+	traces, bad := LoadTraces(root, t0.Add(-time.Hour), 0)
+	if len(traces) != 2 || bad != 0 {
+		t.Fatalf("%d traces, %d unreadable", len(traces), bad)
+	}
+	w := Replay(traces, bad, t0, t0.Add(time.Minute))
+	if w.Total.Turns != 4 || w.Pipes[0].Refused != 1 || w.Pipes[1].Refused+w.Pipes[2].Refused != 0 {
+		t.Fatalf("%+v", w)
+	}
+	if want := 1 + 1000*WCW1 + 10_000*WCR + 10*WOut; !near(w.Pipes[0].Weighted, want) {
+		t.Errorf("the retry turn weighs %v, want %v", w.Pipes[0].Weighted, want)
+	}
+	if len(w.Splits) != len(policies)*len(rereads) {
+		t.Errorf("%d split rows", len(w.Splits))
+	}
+	var out bytes.Buffer
+	RenderWhatIf(&out, w)
+	for _, want := range []string{"2 transcripts (0 unreadable), 4 turns", "Bash", "38.4% removed", "every 500 turns", "context over 80k", ShapeSimple} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("lacks %q:\n%s", want, out.String())
+		}
+	}
+	if none := Replay(traces, 0, t0.Add(time.Hour), t0.Add(2*time.Hour)); none.Total.Turns != 0 {
+		t.Errorf("outside the window: %+v", none.Total)
+	}
+	RenderWhatIf(&out, Replay(nil, 0, t0, t0))
+	if strings.Contains(out.String(), "NaN") {
+		t.Error("an empty replay divides by zero")
+	}
+}
+
+func TestReadTraceMissing(t *testing.T) {
+	if _, err := ReadTrace(filepath.Join(t.TempDir(), "none.jsonl")); err == nil {
+		t.Fatal("want an error")
+	}
+}

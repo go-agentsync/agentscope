@@ -43,4 +43,10 @@ func TestWhatifDefaultClaudeDir(t *testing.T) {
 	if err != nil || !strings.Contains(out, "0 turns") {
 		t.Fatalf("%v\n%s", err, out)
 	}
+	// With no home there is no default: an error, never "0 turns" read from here.
+	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
+	if out, err := runWhatif(); err == nil {
+		t.Fatalf("no home directory: want an error\n%s", out)
+	}
 }

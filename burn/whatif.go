@@ -253,10 +253,10 @@ func writeRate(t Turn) float64 {
 	return WCW5
 }
 
-// sent is turns without those that carry no context: an API error is recorded with no
-// usage, and read as a turn it would look like a compaction. Their results and refusals
-// belong to the next turn that was sent. A negative count, which only a damaged
-// transcript holds, is none.
+// sent is turns without those recorded with no usage: a context of zero would look like
+// a compaction. Their results and refusals belong to the next turn that was sent; with
+// none after them, nothing was paid for them and they are dropped. A negative count,
+// which only a damaged transcript holds, is none.
 func sent(turns []TraceTurn) []TraceTurn {
 	var out []TraceTurn
 	var res []ToolOut
